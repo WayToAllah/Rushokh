@@ -16,6 +16,12 @@ const schema = z
     RESEND_API_KEY: z.string().optional(),
     EMAIL_FROM: z.string().default("رسوخ <noreply@rusuokh.com>"),
     EMAIL_REPLY_TO: z.string().email().optional(),
+    // For a test copy (beta) with real data: emails go only to these addresses or domains (comma-separated: a@x.com,@team.com).
+    // Others are recorded as suppressed so a test on the copy never reaches a real student.
+    EMAIL_ALLOWLIST: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean) : null)),
 
     // Cloudflare Turnstile against automated signups. Disabled if unset.
     TURNSTILE_SITE_KEY: z.string().optional(),

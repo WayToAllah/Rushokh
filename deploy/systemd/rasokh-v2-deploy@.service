@@ -1,0 +1,8 @@
+[Unit]
+Description=Rasokh v2 (%i): deploy the latest version that passed CI
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/rasokh-v2-deploy %i
+TimeoutStartSec=30min

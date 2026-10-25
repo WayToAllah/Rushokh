@@ -2,7 +2,6 @@
 import { Pin } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/field";

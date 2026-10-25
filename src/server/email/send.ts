@@ -20,6 +20,11 @@ export async function sendEmail<T extends TemplateName>(to: string, template: T,
   const { subject, element } = build(args);
   const [html, text] = await Promise.all([render(element), render(element, { plainText: true })]);
 
+  if (env.EMAIL_ALLOWLIST && !allowed(to, env.EMAIL_ALLOWLIST)) {
+    await db.insert(emailLog).values({ to, template, subject, status: "suppressed" });
+    return;
+  }
+
   if (!resend) {
     // The body is stored in development and browser tests only (production without Resend isn't allowed outside tests)
     await db.insert(emailLog).values({ to, template, subject, status: "logged", devBody: isProd && process.env.E2E !== "1" ? null : text });
@@ -40,6 +45,11 @@ export async function sendEmail<T extends TemplateName>(to: string, template: T,
     throw new Error(`Email delivery failed: ${error.message}`);
   }
   await db.insert(emailLog).values({ to, template, subject, status: "sent", providerId: data?.id ?? null });
+}
+
+function allowed(to: string, list: string[]) {
+  const addr = to.trim().toLowerCase();
+  return list.some((x) => (x.startsWith("@") ? addr.endsWith(x) : addr === x));
 }
 
 /** For non-essential emails (notifications): a failure is logged and doesn't stop the operation */

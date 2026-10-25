@@ -37,7 +37,12 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   output: "standalone",
+  // We don't use next/image optimization: no sharp (a native module), so the server bundle is the same on x64 and ARM
+  images: { unoptimized: true },
+  outputFileTracingExcludes: { "*": ["node_modules/@img/**", "node_modules/sharp/**"] },
   poweredByHeader: false,
+  // The release (commit) id, shown by /api/health so deployment can confirm the new version is the one answering
+  env: { RELEASE_ID: process.env.RELEASE_ID ?? "dev" },
   typedRoutes: true,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

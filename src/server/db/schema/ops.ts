@@ -26,7 +26,7 @@ export const emailLog = pgTable(
     to: text("to").notNull(),
     template: text("template").notNull(),
     subject: text("subject").notNull(),
-    status: text("status", { enum: ["sent", "failed", "logged"] }).notNull(),
+    status: text("status", { enum: ["sent", "failed", "logged", "suppressed"] }).notNull(),
     providerId: text("provider_id"),
     error: text("error"),
     // In development and tests only: the email body, for tests and local preview

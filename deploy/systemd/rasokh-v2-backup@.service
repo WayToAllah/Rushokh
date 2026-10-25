@@ -1,0 +1,7 @@
+[Unit]
+Description=Rasokh v2 (%i): daily database backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/rasokh-v2-backup %i

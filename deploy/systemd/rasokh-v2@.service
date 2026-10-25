@@ -1,0 +1,22 @@
+# The site (Next.js standalone server) for one instance: rasokh-v2@beta, rasokh-v2@prod
+[Unit]
+Description=Rasokh v2 (%i)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=rasokh
+Group=rasokh
+EnvironmentFile=/etc/rasokh/%i.env
+WorkingDirectory=/opt/rasokh/v2-%i/current
+ExecStart=/usr/bin/env node server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/rasokh/v2-%i/releases
+
+[Install]
+WantedBy=multi-user.target
