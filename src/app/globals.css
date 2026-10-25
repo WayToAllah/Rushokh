@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
+@import "@fontsource/amiri/400.css";
+@import "@fontsource/amiri/700.css";
+
+/*
+ * Rasokh's design system.
+ * The palette comes from the site's existing identity: deep teal for everything you do, gold only for achievement
+ * (completed stages, certificates), and paper as the background. Every color in the UI comes from here, not from inside components.
+ */
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-display: "Amiri", "IBM Plex Sans Arabic", serif;
+
+  --color-paper: #f6f2e7;
+  --color-surface: #fffdf8;
+  --color-sunken: #efe9da;
+  --color-line: #e2d9c2;
+  --color-line-strong: #cdbf9c;
+
+  --color-ink: #16241f;
+  --color-ink-soft: #4b5c55;
+  --color-ink-faint: #7b8a83;
+
+  --color-brand: #0e332f;
+  --color-brand-600: #1f5951;
+  --color-brand-500: #2c6e64;
+  --color-brand-100: #dfeae5;
+  --color-brand-50: #eef4f0;
+
+  --color-gold: #a9813f;
+  --color-gold-300: #d9bd7f;
+  --color-gold-100: #f3e8cf;
+
+  --color-success: #2f6b4f;
+  --color-success-100: #dcebe1;
+  --color-warning: #8a6114;
+  --color-warning-100: #f5e7c4;
+  --color-danger: #a3412d;
+  --color-danger-100: #f6ddd5;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --shadow-raised: 0 1px 2px rgb(14 51 47 / 0.06), 0 6px 18px -8px rgb(14 51 47 / 0.18);
+  --shadow-overlay: 0 24px 60px -12px rgb(14 51 47 / 0.35);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.75;
+  }
+  h1, h2, h3, h4 {
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection { background: var(--color-gold-100); }
+  [dir="ltr"] { unicode-bidi: isolate; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .prose-ar {
+    font-size: 1rem;
+    line-height: 2;
+    white-space: pre-wrap;
+    max-width: 68ch;
+  }
+  /* Data tables in the admin panel */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .data-table th {
+    text-align: start;
+    font-weight: 600;
+    color: var(--color-ink-soft);
+    background: var(--color-sunken);
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--color-line);
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--color-line);
+    vertical-align: middle;
+  }
+  .data-table tbody tr:hover { background: color-mix(in srgb, var(--color-brand-50) 60%, transparent); }
+}

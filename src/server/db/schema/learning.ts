@@ -81,7 +81,7 @@ export const testAttempts = pgTable(
     // The order of questions and options shown to the student, and only these are accepted on submission
     questionOrder: jsonb("question_order").$type<{ questionId: number; optionIds: number[] }[]>().notNull(),
     // Draft answers saved while the student is solving (so nothing is lost if the page closes)
-    draft: jsonb("draft").$type<Record<string, { optionId?: number; text?: string }>>(),
+    draft: jsonb("draft").$type<Record<string, { optionId?: number | null; text?: string | null }>>(),
     earnedPoints: numeric("earned_points", { precision: 8, scale: 2, mode: "number" }),
     totalPoints: integer("total_points"),
     score: integer("score"),
