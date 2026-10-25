@@ -109,7 +109,7 @@ if healthy "$latest"; then
   echo "✅ $INSTANCE is now on $(short "$latest"): $(as_app git -C "$REPO" log -1 --format=%s "$latest")"
   echo "$latest ok" > "$STATE/last"
   # Keep the newest releases (and never delete the current one)
-  ls -1dt "$ROOT"/releases/*/ | tail -n +$((KEEP_RELEASES + 1)) | grep -v "$latest" | xargs -r rm -rf
+  ls -1dt "$ROOT"/releases/*/ | tail -n +$((KEEP_RELEASES + 1)) | { grep -v "$latest" || true; } | xargs -r rm -rf
   exit 0
 fi
 
