@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  nextRemainingTask,
   canAccessStage,
   emptyState,
   planAdvance,
@@ -105,5 +106,53 @@ describe("current stage and moving on", () => {
     expect(canAccessStage(all, 2, 2)).toBe(true);
     expect(canAccessStage(all, 2, 3)).toBe(false);
     expect(canAccessStage(all, null, 1)).toBe(false);
+  });
+});
+
+describe("nextRemainingTask", () => {
+  const stage = {
+    id: 1,
+    title: "s",
+    description: null,
+    position: 1,
+    subjects: [
+      {
+        stageSubjectId: 1,
+        subjectId: 1,
+        title: "su",
+        icon: null,
+        series: [
+          {
+            id: 10,
+            title: "se",
+            description: null,
+            playlistUrl: null,
+            lessons: [],
+            books: [{ id: 5, title: "b", author: null, totalPages: 100, fileUrl: null }],
+            tests: [
+              { id: 7, title: "t1", passPercent: 60, lessonId: null, questionCount: 3 },
+              { id: 8, title: "t2", passPercent: 60, lessonId: null, questionCount: 3 },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const st = (pages: number, passed: number[], pending: number[]) => ({
+    completedLessons: new Set<number>(),
+    bookPages: new Map([[5, pages]]),
+    passedTests: new Set(passed),
+    pendingTests: new Set(pending),
+  });
+
+  it("points to the unfinished book first, with how much was read", () => {
+    expect(nextRemainingTask(stage, st(40, [], []))).toMatchObject({ kind: "book", id: 5, percent: 40 });
+  });
+  it("then the first test not passed, skipping one awaiting grading", () => {
+    expect(nextRemainingTask(stage, st(100, [], [7]))).toMatchObject({ kind: "test", id: 8, pending: false });
+  });
+  it("reports a test awaiting grading when nothing else remains", () => {
+    expect(nextRemainingTask(stage, st(100, [8], [7]))).toMatchObject({ kind: "test", id: 7, pending: true });
+    expect(nextRemainingTask(stage, st(100, [7, 8], []))).toBeNull();
   });
 });

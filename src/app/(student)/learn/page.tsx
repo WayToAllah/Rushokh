@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowLeft, Award, Clock, PlayCircle } from "lucide-react";
+import { ArrowLeft, Award, BookOpen, ClipboardCheck, Clock, PlayCircle } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SanadChain } from "@/components/student/sanad-chain";
@@ -70,10 +70,37 @@ async function Dashboard() {
               {d.resume.started ? "متابعة الدرس" : "ابدأ الدرس الأول"}
             </ButtonLink>
           </section>
+        ) : d.remaining ? (
+          <section className="relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] bg-brand p-7 text-white">
+            <div>
+              <p className="text-sm text-white/65">أنهيت دروس المرحلة — بقي القليل</p>
+              <h2 className="mt-2 font-display text-[1.7rem] font-bold leading-snug">{d.remaining.title}</h2>
+              <p className="mt-1 text-sm text-white/75">
+                {d.remaining.kind === "book"
+                  ? `كتاب مقرر في «${d.remaining.seriesTitle}» — قرأت ${d.remaining.percent}%`
+                  : d.remaining.pending
+                    ? `اختبار «${d.remaining.seriesTitle}» قيد التصحيح، وستصلك النتيجة بإشعار.`
+                    : `الاختبار الختامي لـ«${d.remaining.seriesTitle}»`}
+              </p>
+            </div>
+            {d.remaining.kind === "book" ? (
+              <ButtonLink href={`/learn/series/${d.remaining.seriesId}#books-h`} variant="gold" size="lg" className="mt-8 self-start">
+                <BookOpen className="h-5 w-5" />
+                متابعة القراءة
+              </ButtonLink>
+            ) : (
+              !d.remaining.pending && (
+                <ButtonLink href={`/learn/tests/${d.remaining.id}`} variant="gold" size="lg" className="mt-8 self-start">
+                  <ClipboardCheck className="h-5 w-5" />
+                  إلى الاختبار
+                </ButtonLink>
+              )
+            )}
+          </section>
         ) : (
           <section className="rounded-[var(--radius-lg)] bg-brand p-7 text-white">
             <h2 className="font-display text-2xl font-bold">أنهيت دروس المرحلة</h2>
-            <p className="mt-2 text-white/80">بقي إكمال الكتب أو الاختبارات الختامية لتنتقل للمرحلة التالية.</p>
+            <p className="mt-2 text-white/80">سيُفتح لك ما بعدها فور اكتمال متطلبات المرحلة.</p>
           </section>
         )}
 

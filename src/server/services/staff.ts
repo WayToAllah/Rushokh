@@ -153,3 +153,20 @@ export async function changeStaffRole(actor: Actor, userId: string, role: Role) 
     role === "student" ? `أزال ${u.name} من الفريق` : `غيّر دور ${u.name} إلى ${ROLE_LABELS[role]}`,
   );
 }
+
+/**
+ * A member lost their phone (and their recovery codes): a manager above them disables their two-factor verification.
+ * Their sessions end, and on the next login they're asked to set it up again before entering the panel.
+ */
+export async function resetStaffTwoFactor(actor: Actor, userId: string) {
+  if (userId === actor.id) throw new UserError("لا يمكنك إعادة ضبط التحقق بخطوتين لحسابك من هنا. استخدم صفحة الأمان.");
+  const [u] = await db.select({ name: s.users.name, email: s.users.email, role: s.users.role }).from(s.users).where(eq(s.users.id, userId));
+  if (!u || !isStaff(u.role)) throw new UserError("العضو غير موجود.");
+  if (!assignableRoles(actor.role).includes(u.role)) throw new UserError("لا تملك صلاحية إدارة هذا العضو.");
+  await db.transaction(async (tx) => {
+    await tx.delete(s.twoFactors).where(eq(s.twoFactors.userId, userId));
+    await tx.update(s.users).set({ twoFactorEnabled: false, updatedAt: new Date() }).where(eq(s.users.id, userId));
+    await tx.delete(s.sessions).where(eq(s.sessions.userId, userId));
+  });
+  await audit(actor.id, "staff.2fa_reset", { type: "user", id: userId }, `أعاد ضبط التحقق بخطوتين لـ${u.name}`);
+}

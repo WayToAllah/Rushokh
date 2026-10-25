@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmButton, Dialog } from "@/components/ui/dialog";
 import { Field, FormAlert, Input, Select } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { changeStaffRoleAction, inviteStaffAction, revokeInviteAction } from "@/server/actions/people";
+import { changeStaffRoleAction, inviteStaffAction, resetStaffTwoFactorAction, revokeInviteAction } from "@/server/actions/people";
 
 const LABELS: Record<string, string> = { grader: "مصحح", editor: "محرر محتوى", admin: "مدير", owner: "مالك المنصة" };
 const DESCRIPTIONS: Record<string, string> = {
@@ -99,6 +99,24 @@ export function RemoveMemberButton({ userId, name }: { userId: string; name: str
       }}
     >
       إزالة
+    </ConfirmButton>
+  );
+}
+
+export function ResetTwoFactorButton({ userId, name }: { userId: string; name: string }) {
+  return (
+    <ConfirmButton
+      title={`إعادة ضبط التحقق بخطوتين لـ${name}`}
+      description="استخدمها فقط إذا فقد العضو هاتفه ورموز الاسترداد، بعد التأكد من هويته بوسيلة أخرى. سيُسجَّل خروجه، ويُطلب منه تفعيل التحقق من جديد عند دخوله."
+      confirmText="إعادة الضبط"
+      variant="ghost"
+      onConfirm={async () => {
+        const r = await resetStaffTwoFactorAction({ userId });
+        if (!r.ok) toast.error(r.error);
+        else toast.success(r.message);
+      }}
+    >
+      إعادة ضبط التحقق
     </ConfirmButton>
   );
 }

@@ -10,6 +10,7 @@ import {
   locateLesson,
   locateSeries,
   nextLessonInStage,
+  nextRemainingTask,
   seriesTally,
   stageStatuses,
   stageTally,
@@ -67,6 +68,8 @@ export async function dashboard(userId: string) {
       ? { id: current.id, title: current.title, description: current.description, tally: stageTally(current, ctx.state), subjects: subjectRows(current, ctx) }
       : null,
     resume,
+    // When every lesson is done but the stage isn't: the next specific task (a book or a final test)
+    remaining: !resume && current ? nextRemainingTask(current, ctx.state) : null,
     finishedAll: !!current && stageTally(current, ctx.state).complete && ctx.stages[ctx.stages.length - 1]?.id === current.id,
     pendingReviews: pending?.n ?? 0,
     certificates: ctx.certificates.length,

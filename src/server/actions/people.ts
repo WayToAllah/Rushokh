@@ -101,3 +101,12 @@ export async function changeStaffRoleAction(input: { userId: string; role: strin
     return { data: undefined, message: d.role === "student" ? "تمت إزالة العضو من الفريق." : "تم تغيير الدور." };
   });
 }
+
+export async function resetStaffTwoFactorAction(input: { userId: string }) {
+  return run(z.object({ userId: uid }), input, async (d) => {
+    const v = await assertPermission("staff.manage");
+    await staff.resetStaffTwoFactor(v, d.userId);
+    refresh();
+    return { data: undefined, message: "تمت إعادة الضبط. سيُطلب من العضو تفعيل التحقق بخطوتين عند دخوله التالي." };
+  });
+}

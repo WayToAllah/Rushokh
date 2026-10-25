@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { InviteButton, RemoveMemberButton, RevokeInviteButton, RoleSelect } from "@/components/admin/team-controls";
+import { InviteButton, RemoveMemberButton, ResetTwoFactorButton, RevokeInviteButton, RoleSelect } from "@/components/admin/team-controls";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/panel";
 import { PageSkeleton } from "@/components/ui/skeleton";
@@ -53,7 +53,14 @@ async function Team() {
                   <td>{manageable ? <RoleSelect userId={m.id} role={m.role} roles={roles} /> : ROLE_LABELS[m.role]}</td>
                   <td>{m.twoFactorEnabled ? <Badge tone="success">مفعّل</Badge> : <Badge tone="warning">لم يُفعّل</Badge>}</td>
                   <td className="text-ink-soft">{m.lastActive ? relativeTime(m.lastActive) : "—"}</td>
-                  <td>{manageable && <RemoveMemberButton userId={m.id} name={m.name} />}</td>
+                  <td>
+                    {manageable && (
+                      <div className="flex justify-end gap-1">
+                        {m.twoFactorEnabled && <ResetTwoFactorButton userId={m.id} name={m.name} />}
+                        <RemoveMemberButton userId={m.id} name={m.name} />
+                      </div>
+                    )}
+                  </td>
                 </tr>
               );
             })}

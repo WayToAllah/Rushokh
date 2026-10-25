@@ -159,6 +159,32 @@ export function nextLessonInStage(stage: CStage, st: StudentState): CLesson | nu
   return null;
 }
 
+export type RemainingTask =
+  | { kind: "book"; id: number; title: string; seriesId: number; seriesTitle: string; percent: number }
+  | { kind: "test"; id: number; title: string; seriesId: number; seriesTitle: string; pending: boolean };
+
+/**
+ * After the lessons: the first book not yet finished, or the first series test not yet passed, in curriculum order.
+ * A test awaiting grading comes last, since the student can't do anything about it now.
+ */
+export function nextRemainingTask(stage: CStage, st: StudentState): RemainingTask | null {
+  let awaiting: RemainingTask | null = null;
+  for (const su of stage.subjects)
+    for (const se of su.series) {
+      for (const b of se.books) {
+        const f = bookFraction(b, st);
+        if (f < 1) return { kind: "book", id: b.id, title: b.title, seriesId: se.id, seriesTitle: se.title, percent: Math.floor(f * 100) };
+      }
+      for (const t of se.tests) {
+        if (st.passedTests.has(t.id)) continue;
+        const task = { kind: "test" as const, id: t.id, title: t.title, seriesId: se.id, seriesTitle: se.title, pending: st.pendingTests.has(t.id) };
+        if (!task.pending) return task;
+        awaiting ??= task;
+      }
+    }
+  return awaiting;
+}
+
 /** Where an item belongs in the tree (to verify the student is allowed to access it) */
 export function locateLesson(stages: readonly CStage[], lessonId: number) {
   for (const stage of stages)

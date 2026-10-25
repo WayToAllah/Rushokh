@@ -6,7 +6,7 @@ import { hideComment, discussionsInbox, lessonComments, postComment } from "@/se
 import { archive, setStatus } from "@/server/services/content-admin";
 import { gradeAttempt, reviewQueue } from "@/server/services/grading";
 import { getStudentContext, setLessonCompleted } from "@/server/services/learning";
-import { acceptInvite, changeStaffRole, inviteStaff } from "@/server/services/staff";
+import { acceptInvite, changeStaffRole, inviteStaff, resetStaffTwoFactor } from "@/server/services/staff";
 import { moveStudentToStage, suspendStudent } from "@/server/services/students-admin";
 import { startAttempt, submitAttempt } from "@/server/services/tests";
 import { addQuestion, updateQuestion, validateQuestion } from "@/server/services/tests-admin";
@@ -84,6 +84,23 @@ describe("the team", () => {
     await changeStaffRole(owner, other.id, "admin");
     await expect(changeStaffRole(other, owner.id, "admin")).rejects.toThrow();
     await expect(changeStaffRole(owner, owner.id, "admin")).rejects.toThrow("بنفسك");
+  });
+});
+
+describe("staff two-factor reset", () => {
+  it("disables 2FA and ends sessions for a lower role only, never for oneself", async () => {
+    const owner = await makeUser({ role: "owner", twoFactor: true });
+    const admin = await makeUser({ role: "admin", twoFactor: true });
+    const grader = await makeUser({ role: "grader", twoFactor: true });
+    await db.insert(s.sessions).values({ id: "sess-g", token: "tok-g", userId: grader.id, expiresAt: new Date(Date.now() + 1e9), createdAt: new Date(), updatedAt: new Date() });
+
+    await expect(resetStaffTwoFactor(admin, owner.id)).rejects.toThrow("لا تملك صلاحية");
+    await expect(resetStaffTwoFactor(owner, owner.id)).rejects.toThrow("لحسابك");
+    await resetStaffTwoFactor(admin, grader.id);
+
+    const [g] = await db.select().from(s.users).where(eq(s.users.id, grader.id));
+    expect(g!.twoFactorEnabled).toBe(false);
+    expect(await db.select().from(s.sessions).where(eq(s.sessions.userId, grader.id))).toHaveLength(0);
   });
 });
 
