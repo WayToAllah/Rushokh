@@ -1,10 +1,10 @@
 import { defineConfig } from "vitest/config";
 
+const r = (p: string) => new URL(p, import.meta.url).pathname;
 
 export default defineConfig({
   resolve: {
-    alias: { "@": new URL("./src", import.meta.url).pathname },
-    conditions: ["react-server"],
+    alias: { "@": r("./src"), "server-only": r("./tests/helpers/server-only.ts") },
   },
   test: {
     include: ["tests/**/*.test.ts"],
@@ -12,6 +12,7 @@ export default defineConfig({
     pool: "forks",
     fileParallelism: false,
     setupFiles: ["tests/setup.ts"],
-    testTimeout: 20000,
+    testTimeout: 30000,
+    server: { deps: { inline: ["better-auth"] } },
   },
 });

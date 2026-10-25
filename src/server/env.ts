@@ -24,12 +24,10 @@ const schema = z
     // Only used to migrate old-system sessions without asking students to log in again.
     LEGACY_JWT_SECRET: z.string().optional(),
 
-    // Comma-separated IPs/ranges of trusted proxies (Cloudflare tunnel on the same machine = 127.0.0.1).
-    TRUSTED_PROXIES: z.string().default("127.0.0.1,::1"),
   })
   .superRefine((v, ctx) => {
     // During the build (next build) there's no sending, so the key is only required when the server runs
-    if (v.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build" && !v.RESEND_API_KEY) {
+    if (v.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build" && process.env.E2E !== "1" && !v.RESEND_API_KEY) {
       ctx.addIssue({ code: "custom", path: ["RESEND_API_KEY"], message: "RESEND_API_KEY is required in production" });
     }
     if (!!v.TURNSTILE_SITE_KEY !== !!v.TURNSTILE_SECRET_KEY) {

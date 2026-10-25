@@ -104,9 +104,15 @@ async function main() {
     }
   }
 
+  // In browser tests there's no real video playback, so we disable the watching condition
+  if (process.argv.includes("--e2e")) await db.insert(s.settings).values({ key: "lessonWatchThreshold", value: 0 });
+
   const ownerId = await mkUser("مدير المنصة", "owner@rasokh.test", "owner");
   const studentId = await mkUser("عبد الله محمد", "student@rasokh.test", "student");
   await db.insert(s.studentProfiles).values({ userId: studentId, gender: "male", currentStageId: stageRows[0]!.id });
+  // A separate account for the password-reset test
+  const resetId = await mkUser("طالب الاستعادة", "reset@rasokh.test", "student");
+  await db.insert(s.studentProfiles).values({ userId: resetId, gender: "male", currentStageId: stageRows[0]!.id });
   void ownerId;
 
   console.log("✓ Demo data is ready");

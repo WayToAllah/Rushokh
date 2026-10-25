@@ -1,4 +1,5 @@
 "use client";
+import { ActionForm } from "@/components/ui/action-form";
 import { useActionState, useTransition } from "react";
 import { toast } from "sonner";
 import { PasswordInput } from "@/components/auth/password-input";
@@ -33,7 +34,7 @@ type Profile = {
 export function ProfileForm({ profile }: { profile: Profile }) {
   const [state, action] = useActionState(updateProfileAction, null);
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <ActionForm action={action} className="space-y-4" noValidate>
       <Result state={state} />
       <Field label="الاسم الكامل" htmlFor="name" hint="يُكتب في الشهادات التي تصدر بعد التعديل." error={err(state, "name")}>
         <Input id="name" name="name" defaultValue={profile.name} required />
@@ -64,14 +65,14 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         label="أرسل لي بريدًا عند الرد على مشاركاتي وعند صدور نتائج الاختبارات"
       />
       <SubmitButton pendingText="جارٍ الحفظ...">حفظ التغييرات</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
 export function ChangePasswordForm() {
   const [state, action] = useActionState(changePasswordAction, null);
   return (
-    <form action={action} className="space-y-4" noValidate key={state?.ok ? "done" : "form"}>
+    <ActionForm action={action} className="space-y-4" noValidate key={state?.ok ? "done" : "form"}>
       <Result state={state} />
       <Field label="كلمة المرور الحالية" htmlFor="current" error={err(state, "current")}>
         <PasswordInput id="current" name="current" autoComplete="current-password" />
@@ -85,14 +86,14 @@ export function ChangePasswordForm() {
         </Field>
       </div>
       <SubmitButton pendingText="جارٍ الحفظ...">تغيير كلمة المرور</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
 export function ChangeEmailForm({ current }: { current: string }) {
   const [state, action] = useActionState(changeEmailAction, null);
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <ActionForm action={action} className="space-y-4" noValidate>
       <Result state={state} />
       <p className="text-sm text-ink-soft">
         بريدك الحالي:{" "}
@@ -106,7 +107,7 @@ export function ChangeEmailForm({ current }: { current: string }) {
       <SubmitButton variant="secondary" pendingText="جارٍ الإرسال...">
         أرسل رابط التأكيد
       </SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
@@ -151,7 +152,7 @@ export function RevokeOtherSessionsButton() {
 export function DeleteAccountForm() {
   const [state, action] = useActionState(deleteAccountAction, null);
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <ActionForm action={action} className="space-y-4" noValidate>
       {state && !state.ok && <FormAlert>{state.error}</FormAlert>}
       <Field label="كلمة المرور" htmlFor="del-password" error={err(state, "password")}>
         <PasswordInput id="del-password" name="password" autoComplete="current-password" />
@@ -162,6 +163,6 @@ export function DeleteAccountForm() {
       <SubmitButton variant="danger" pendingText="جارٍ الحذف...">
         حذف حسابي نهائيًا
       </SubmitButton>
-    </form>
+    </ActionForm>
   );
 }

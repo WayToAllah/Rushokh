@@ -90,15 +90,20 @@ export async function postComment(author: { id: string; role: Role }, lessonId: 
   const rootId = parent ? (parent.parentId ?? parent.id) : null;
   const [created] = await db.insert(s.comments).values({ lessonId, parentId: rootId, authorId: author.id, body: text }).returning({ id: s.comments.id });
 
-  if (parent && parent.authorId !== author.id) {
+  // Notification: the main comment's author (owner of the question) and the author of the comment being replied to, excluding the writer himself.
+  // The team doesn't get notifications here: their inbox is the discussions page
+  if (parent && rootId != null) {
+    const [root] = rootId === parent.id ? [parent] : await db.select({ authorId: s.comments.authorId }).from(s.comments).where(eq(s.comments.id, rootId));
+    const recipients = [...new Set([root?.authorId, parent.authorId])].filter((id): id is string => !!id && id !== author.id);
     const href = `/learn/lessons/${lessonId}?tab=discussion#c${rootId}`;
-    await notify(parent.authorId, { type: "comment_reply", title: `رد جديد على مشاركتك في «${lesson.title}»`, href });
-    const [target] = await db
-      .select({ email: s.users.email, name: s.users.name, deletedAt: s.users.deletedAt })
-      .from(s.users)
-      .where(eq(s.users.id, parent.authorId));
-    if (target && !target.deletedAt && (await wantsEmail(parent.authorId))) {
-      void sendEmailQuietly(target.email, "commentReply", { name: target.name, lessonTitle: lesson.title, url: new URL(href, env.APP_URL).toString() });
+    for (const userId of recipients) {
+      const [target] = await db
+        .select({ email: s.users.email, name: s.users.name, role: s.users.role, deletedAt: s.users.deletedAt })
+        .from(s.users)
+        .where(eq(s.users.id, userId));
+      if (!target || target.deletedAt || isStaff(target.role as Role)) continue;
+      await notify(userId, { type: "comment_reply", title: `رد جديد في نقاش «${lesson.title}»`, href });
+      if (await wantsEmail(userId)) void sendEmailQuietly(target.email, "commentReply", { name: target.name, lessonTitle: lesson.title, url: new URL(href, env.APP_URL).toString() });
     }
   }
   return created!.id;

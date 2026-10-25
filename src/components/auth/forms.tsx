@@ -1,4 +1,5 @@
 "use client";
+import { ActionForm } from "@/components/ui/action-form";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Checkbox, Field, FormAlert, Input, Select } from "@/components/ui/field";
@@ -21,7 +22,7 @@ const aria = (s: AuthFormState, k: string) => (err(s, k) ? { "aria-invalid": tru
 export function LoginForm({ next, notice }: { next?: string; notice?: string }) {
   const [state, action] = useActionState(loginAction, null);
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <ActionForm action={action} className="space-y-4" noValidate>
       {notice && !state && <FormAlert tone="success">{notice}</FormAlert>}
       {state && !state.ok && <FormAlert>{state.error}</FormAlert>}
       <input type="hidden" name="next" value={next ?? ""} />
@@ -40,7 +41,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
       <SubmitButton className="w-full" size="lg" pendingText="جارٍ الدخول...">
         تسجيل الدخول
       </SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
@@ -48,7 +49,7 @@ export function TwoFactorForm({ next }: { next?: string }) {
   const [state, action] = useActionState(verifyTwoFactorAction, null);
   const [mode, setMode] = useState<"totp" | "backup">("totp");
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <ActionForm action={action} className="space-y-4" noValidate>
       {state && !state.ok && <FormAlert>{state.error}</FormAlert>}
       <input type="hidden" name="next" value={next ?? ""} />
       <input type="hidden" name="mode" value={mode} />
@@ -77,14 +78,14 @@ export function TwoFactorForm({ next }: { next?: string }) {
       <button type="button" className="w-full text-sm text-brand-600 hover:underline" onClick={() => setMode((m) => (m === "totp" ? "backup" : "totp"))}>
         {mode === "totp" ? "لا أستطيع الوصول إلى التطبيق؟ استخدم رمز استرداد" : "العودة إلى رمز التطبيق"}
       </button>
-    </form>
+    </ActionForm>
   );
 }
 
 export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }) {
   const [state, action] = useActionState(registerAction, null);
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <ActionForm action={action} className="space-y-4" noValidate>
       {state && !state.ok && <FormAlert>{state.error}</FormAlert>}
       <Field label="الاسم الكامل" htmlFor="name" hint="كما تحب أن يُكتب في شهادتك." error={err(state, "name")}>
         <Input id="name" name="name" autoComplete="name" required {...aria(state, "name")} />
@@ -135,27 +136,27 @@ export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
       <SubmitButton className="w-full" size="lg" pendingText="جارٍ إنشاء الحساب...">
         إنشاء الحساب
       </SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
 export function ResendVerificationForm({ email }: { email: string }) {
   const [state, action] = useActionState(resendVerificationAction, null);
   return (
-    <form action={action} className="space-y-3">
+    <ActionForm action={action} className="space-y-3">
       {state && <FormAlert tone={state.ok ? "success" : "danger"}>{state.ok ? state.message : state.error}</FormAlert>}
       <input type="hidden" name="email" value={email} />
       <SubmitButton variant="secondary" className="w-full" pendingText="جارٍ الإرسال...">
         أرسل الرابط مرة أخرى
       </SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
 export function ResendVerificationByEmailForm() {
   const [state, action] = useActionState(resendVerificationAction, null);
   return (
-    <form action={action} className="space-y-3" noValidate>
+    <ActionForm action={action} className="space-y-3" noValidate>
       {state && <FormAlert tone={state.ok ? "success" : "danger"}>{state.ok ? state.message : state.error}</FormAlert>}
       <Field label="البريد الإلكتروني" htmlFor="email">
         <Input id="email" name="email" type="email" dir="ltr" className="text-start" required />
@@ -163,7 +164,7 @@ export function ResendVerificationByEmailForm() {
       <SubmitButton className="w-full" pendingText="جارٍ الإرسال...">
         أرسل رابط تأكيد جديد
       </SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
@@ -171,7 +172,7 @@ export function ForgotPasswordForm({ turnstileSiteKey }: { turnstileSiteKey?: st
   const [state, action] = useActionState(forgotPasswordAction, null);
   if (state?.ok) return <FormAlert tone="success">{state.message}</FormAlert>;
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <ActionForm action={action} className="space-y-4" noValidate>
       {state && !state.ok && <FormAlert>{state.error}</FormAlert>}
       <Field label="البريد الإلكتروني" htmlFor="email" error={err(state, "email")}>
         <Input id="email" name="email" type="email" autoComplete="email" dir="ltr" className="text-start" required autoFocus {...aria(state, "email")} />
@@ -180,14 +181,14 @@ export function ForgotPasswordForm({ turnstileSiteKey }: { turnstileSiteKey?: st
       <SubmitButton className="w-full" size="lg" pendingText="جارٍ الإرسال...">
         أرسل رابط إعادة التعيين
       </SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const [state, action] = useActionState(resetPasswordAction, null);
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <ActionForm action={action} className="space-y-4" noValidate>
       {state && !state.ok && (
         <FormAlert>
           {state.error}{" "}
@@ -209,6 +210,6 @@ export function ResetPasswordForm({ token }: { token: string }) {
         حفظ كلمة المرور
       </SubmitButton>
       <p className="text-center text-xs text-ink-faint">سيتم تسجيل خروجك من جميع الأجهزة الأخرى.</p>
-    </form>
+    </ActionForm>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { ActionForm } from "@/components/ui/action-form";
 import { createContext, useActionState, useContext, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -40,11 +41,11 @@ function useForm(action: Action, onSuccess?: () => void) {
 
 function FormShell({ state, children, action, submit }: { state: FormState; children: ReactNode; action: (f: FormData) => void; submit: string }) {
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <ActionForm action={action} className="space-y-4" noValidate>
       {state && !state.ok && <FormAlert>{state.error}</FormAlert>}
       {children}
       <SubmitButton pendingText="جارٍ الحفظ...">{submit}</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 

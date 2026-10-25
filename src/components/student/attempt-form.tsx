@@ -22,8 +22,8 @@ export function AttemptForm({ attemptId, questions, initial, deadline }: { attem
   const [submitting, startSubmit] = useTransition();
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The latest answers for the save timer (updated with the state, not during render)
   const latest = useRef(answers);
-  latest.current = answers;
 
   const answered = useMemo(
     () =>
@@ -35,18 +35,25 @@ export function AttemptForm({ attemptId, questions, initial, deadline }: { attem
   );
   const unanswered = questions.length - answered;
 
-  const save = useCallback(async () => {
+  const save = useCallback(async function run(): Promise<void> {
     timer.current = null;
     if (!dirty.current) return;
     dirty.current = false;
     setSaveState("saving");
     const r = await saveDraftAction({ attemptId, answers: latest.current });
     setSaveState(r.ok ? "saved" : "error");
-    if (!r.ok) dirty.current = true;
+    if (!r.ok) {
+      // We retry automatically (network interruption for example)
+      dirty.current = true;
+      timer.current = setTimeout(() => void run(), 5000);
+    }
   }, [attemptId]);
 
   const update = (qid: number, patch: { optionId?: number; text?: string }) => {
-    setAnswers((prev) => ({ ...prev, [String(qid)]: { ...prev[String(qid)], ...patch } }));
+    const key = String(qid);
+    const next = { ...latest.current, [key]: { ...latest.current[key], ...patch } };
+    latest.current = next;
+    setAnswers(next);
     dirty.current = true;
     setSaveState("idle");
     if (timer.current) clearTimeout(timer.current);

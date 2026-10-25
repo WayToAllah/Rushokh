@@ -21,7 +21,8 @@ export async function sendEmail<T extends TemplateName>(to: string, template: T,
   const [html, text] = await Promise.all([render(element), render(element, { plainText: true })]);
 
   if (!resend) {
-    await db.insert(emailLog).values({ to, template, subject, status: "logged", devBody: isProd ? null : text });
+    // The body is stored in development and browser tests only (production without Resend isn't allowed outside tests)
+    await db.insert(emailLog).values({ to, template, subject, status: "logged", devBody: isProd && process.env.E2E !== "1" ? null : text });
     if (env.NODE_ENV === "development") console.info(`✉️  [${template}] → ${to}\n${text}\n`);
     return;
   }

@@ -1,4 +1,5 @@
 "use client";
+import { ActionForm } from "@/components/ui/action-form";
 import { useActionState } from "react";
 import { Checkbox, Field, FormAlert, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -10,7 +11,7 @@ export function SettingsForm({ settings }: { settings: S }) {
   const [state, action] = useActionState(saveSettingsAction, null);
   const err = (k: string) => (state && !state.ok ? state.fieldErrors?.[k] : undefined);
   return (
-    <form action={action} className="space-y-6" noValidate>
+    <ActionForm action={action} className="space-y-6" noValidate>
       {state && <FormAlert tone={state.ok ? "success" : "danger"}>{state.ok ? state.message : state.error}</FormAlert>}
       <fieldset className="space-y-4">
         <legend className="mb-2 font-bold text-ink">التسجيل والنقاش</legend>
@@ -50,6 +51,6 @@ export function SettingsForm({ settings }: { settings: S }) {
         </Field>
       </fieldset>
       <SubmitButton pendingText="جارٍ الحفظ...">حفظ الإعدادات</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }

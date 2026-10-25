@@ -1,4 +1,5 @@
 "use client";
+import { ActionForm } from "@/components/ui/action-form";
 import { useActionState } from "react";
 import { Field, FormAlert, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -9,7 +10,7 @@ export function InviteForm({ token, email, existing }: { token: string; email: s
   const [state, action] = useActionState(acceptInviteAction, null);
   const err = (k: string) => (state && !state.ok ? state.fieldErrors?.[k] : undefined);
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <ActionForm action={action} className="space-y-4" noValidate>
       {state && !state.ok && <FormAlert>{state.error}</FormAlert>}
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="mode" value={existing ? "existing" : "new"} />
@@ -35,6 +36,6 @@ export function InviteForm({ token, email, existing }: { token: string; email: s
       <SubmitButton className="w-full" size="lg" pendingText="جارٍ الانضمام...">
         قبول الدعوة
       </SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
