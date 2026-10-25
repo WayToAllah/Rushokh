@@ -59,7 +59,9 @@ export const stageSubjects = pgTable(
     ...timestamps,
   },
   (t) => [
-    uniqueIndex("stage_subjects_active_uq").on(t.stageId, t.subjectId).where(sql`${t.archivedAt} is null`),
+    uniqueIndex("stage_subjects_active_uq")
+      .on(t.stageId, t.subjectId)
+      .where(sql`${t.archivedAt} is null`),
     index("stage_subjects_stage_idx").on(t.stageId),
   ],
 );

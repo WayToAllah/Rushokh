@@ -26,7 +26,8 @@ export function authErrorMessage(err: unknown, fallback = "تعذّر إتمام
   if (isAPIError(err)) {
     const body = (err.body ?? {}) as { code?: string; message?: string };
     const code = body.code ?? null;
-    if (err.statusCode === 429 || err.status === "TOO_MANY_REQUESTS") return { code: "RATE_LIMITED", message: "محاولات كثيرة في وقت قصير. انتظر بضع دقائق ثم أعد المحاولة." };
+    if (err.statusCode === 429 || err.status === "TOO_MANY_REQUESTS")
+      return { code: "RATE_LIMITED", message: "محاولات كثيرة في وقت قصير. انتظر بضع دقائق ثم أعد المحاولة." };
     if (code && MESSAGES[code]) return { code, message: MESSAGES[code] };
     // Our own messages written in Arabic (for example from the session-creation hook)
     if (body.message && /[؀-ۿ]/.test(body.message)) return { code, message: body.message };

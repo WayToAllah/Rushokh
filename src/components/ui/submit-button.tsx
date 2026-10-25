@@ -5,7 +5,12 @@ import { Button, type ButtonStyle } from "./button";
 import { Spinner } from "./spinner";
 
 /** A submit button that shows a spinner and disables itself while sending, so the user doesn't submit twice */
-export function SubmitButton({ children, pendingText, pending: forced, ...props }: ComponentProps<"button"> & ButtonStyle & { pendingText?: string; pending?: boolean }) {
+export function SubmitButton({
+  children,
+  pendingText,
+  pending: forced,
+  ...props
+}: ComponentProps<"button"> & ButtonStyle & { pendingText?: string; pending?: boolean }) {
   const { pending } = useFormStatus();
   const busy = forced ?? pending;
   return (

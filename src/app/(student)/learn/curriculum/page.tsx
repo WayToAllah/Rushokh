@@ -50,7 +50,9 @@ async function Curriculum() {
               </div>
             )}
             {st.status === "locked" ? (
-              <p className="rounded-[var(--radius-md)] border border-dashed border-line-strong px-4 py-3 text-sm text-ink-faint">تُفتح هذه المرحلة بعد إتمام المرحلة التي قبلها.</p>
+              <p className="rounded-[var(--radius-md)] border border-dashed border-line-strong px-4 py-3 text-sm text-ink-faint">
+                تُفتح هذه المرحلة بعد إتمام المرحلة التي قبلها.
+              </p>
             ) : st.subjects.length === 0 ? (
               <p className="text-sm text-ink-faint">لم يُضف محتوى لهذه المرحلة بعد.</p>
             ) : (

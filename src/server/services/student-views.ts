@@ -46,7 +46,14 @@ export async function dashboard(userId: string) {
   } else if (current) {
     const next = nextLessonInStage(current, ctx.state);
     const loc = next ? locateLesson(ctx.stages, next.id) : null;
-    if (loc) resume = { lessonId: loc.lesson.id, title: loc.lesson.title, seriesTitle: loc.series.title, subjectTitle: loc.subject.title, started: ctx.state.completedLessons.size > 0 };
+    if (loc)
+      resume = {
+        lessonId: loc.lesson.id,
+        title: loc.lesson.title,
+        seriesTitle: loc.series.title,
+        subjectTitle: loc.subject.title,
+        started: ctx.state.completedLessons.size > 0,
+      };
   }
 
   const [pending] = await db
@@ -56,7 +63,9 @@ export async function dashboard(userId: string) {
 
   return {
     chain: stageChain(ctx),
-    current: current ? { id: current.id, title: current.title, description: current.description, tally: stageTally(current, ctx.state), subjects: subjectRows(current, ctx) } : null,
+    current: current
+      ? { id: current.id, title: current.title, description: current.description, tally: stageTally(current, ctx.state), subjects: subjectRows(current, ctx) }
+      : null,
     resume,
     finishedAll: !!current && stageTally(current, ctx.state).complete && ctx.stages[ctx.stages.length - 1]?.id === current.id,
     pendingReviews: pending?.n ?? 0,
@@ -172,7 +181,12 @@ export async function lessonPage(userId: string, lessonId: number) {
     done: isLessonDone(loc.lesson, ctx.state),
     watchedSeconds: progress?.watchedSeconds ?? 0,
     resumeAt: progress?.lastPositionSeconds ?? 0,
-    tests: loc.lesson.tests.map((t) => ({ ...t, passed: ctx.state.passedTests.has(t.id), pending: ctx.state.pendingTests.has(t.id), lastScore: lastScores.get(t.id) ?? null })),
+    tests: loc.lesson.tests.map((t) => ({
+      ...t,
+      passed: ctx.state.passedTests.has(t.id),
+      pending: ctx.state.pendingTests.has(t.id),
+      lastScore: lastScores.get(t.id) ?? null,
+    })),
     books: series.books.filter((b) => b.fileUrl).map((b) => ({ id: b.id, title: b.title, fileUrl: b.fileUrl! })),
     prev: loc.index > 0 ? { id: series.lessons[loc.index - 1]!.id, title: series.lessons[loc.index - 1]!.title } : null,
     next: loc.index < series.lessons.length - 1 ? { id: series.lessons[loc.index + 1]!.id, title: series.lessons[loc.index + 1]!.title } : null,

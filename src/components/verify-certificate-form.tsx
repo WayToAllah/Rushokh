@@ -16,7 +16,14 @@ export function VerifyCertificateForm() {
         if (c) router.push(`/certificates/${encodeURIComponent(c)}` as "/");
       }}
     >
-      <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="RSK-XXXX-XXXX" dir="ltr" className="text-center tracking-widest" aria-label="رمز الشهادة" />
+      <Input
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        placeholder="RSK-XXXX-XXXX"
+        dir="ltr"
+        className="text-center tracking-widest"
+        aria-label="رمز الشهادة"
+      />
       <Button type="submit" variant="secondary">
         تحقق
       </Button>

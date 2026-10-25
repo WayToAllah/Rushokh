@@ -31,7 +31,10 @@ async function List() {
         <ul className="grid gap-4 sm:grid-cols-2">
           {certs.map((c) => (
             <li key={c.id}>
-              <Link href={`/learn/certificates/${c.certificateCode}`} className="flex items-center gap-4 rounded-[var(--radius-lg)] border border-line bg-surface p-5 hover:border-gold">
+              <Link
+                href={`/learn/certificates/${c.certificateCode}`}
+                className="flex items-center gap-4 rounded-[var(--radius-lg)] border border-line bg-surface p-5 hover:border-gold"
+              >
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gold-100 text-gold">
                   <Award className="h-6 w-6" />
                 </span>

@@ -8,7 +8,13 @@ export function TestRow({ test }: { test: T }) {
   return (
     <li>
       <Link href={`/learn/tests/${test.id}`} className="flex items-center gap-3 px-5 py-4 hover:bg-brand-50/60">
-        {test.passed ? <CircleCheck className="h-5 w-5 shrink-0 text-success" /> : test.pending ? <Clock className="h-5 w-5 shrink-0 text-warning" /> : <FileQuestion className="h-5 w-5 shrink-0 text-brand-500" />}
+        {test.passed ? (
+          <CircleCheck className="h-5 w-5 shrink-0 text-success" />
+        ) : test.pending ? (
+          <Clock className="h-5 w-5 shrink-0 text-warning" />
+        ) : (
+          <FileQuestion className="h-5 w-5 shrink-0 text-brand-500" />
+        )}
         <div className="min-w-0 flex-1">
           <p className="font-medium text-ink">{test.title}</p>
           <p className="text-xs text-ink-faint">

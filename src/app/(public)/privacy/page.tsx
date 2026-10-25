@@ -41,7 +41,13 @@ export default function PrivacyPage() {
       <section>
         <h2>حقوقك</h2>
         <ul>
-          <li>تعديل بياناتك في أي وقت من <Link href="/account" className="text-brand-600 underline">صفحة حسابك</Link>.</li>
+          <li>
+            تعديل بياناتك في أي وقت من{" "}
+            <Link href="/account" className="text-brand-600 underline">
+              صفحة حسابك
+            </Link>
+            .
+          </li>
           <li>حذف حسابك بنفسك من صفحة «الأمان والأجهزة»: نحذف بياناتك الشخصية وملاحظاتك فورًا، ونُبقي سجل الدراسة مجهول الهوية لأغراض الإحصاء فقط.</li>
           <li>طلب نسخة من بياناتك بالتواصل معنا.</li>
         </ul>
@@ -60,7 +66,10 @@ async function Contact() {
     <section>
       <h2>التواصل</h2>
       <p>
-        لأي استفسار عن بياناتك: <a href={`mailto:${email}`} className="text-brand-600 underline" dir="ltr">{email}</a>
+        لأي استفسار عن بياناتك:{" "}
+        <a href={`mailto:${email}`} className="text-brand-600 underline" dir="ltr">
+          {email}
+        </a>
       </p>
     </section>
   );

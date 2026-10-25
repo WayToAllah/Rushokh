@@ -5,7 +5,19 @@ import { Suspense, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /** A navigation link that knows when it's on its own page (aria-current) */
-export function NavLink({ href, children, exact, className, activeClassName }: { href: string; children: ReactNode; exact?: boolean; className?: string; activeClassName?: string }) {
+export function NavLink({
+  href,
+  children,
+  exact,
+  className,
+  activeClassName,
+}: {
+  href: string;
+  children: ReactNode;
+  exact?: boolean;
+  className?: string;
+  activeClassName?: string;
+}) {
   const path = usePathname();
   const active = exact ? path === href : path === href || path.startsWith(href + "/");
   return (

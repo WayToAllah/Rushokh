@@ -55,8 +55,16 @@ async function Result({ params, searchParams }: Pick<PageProps<"/learn/results/[
           pending ? "bg-warning-100 text-warning" : d.attempt.passed ? "bg-success-100 text-success" : "bg-danger-100 text-danger",
         )}
       >
-        {pending ? <Clock className="mx-auto h-10 w-10" /> : d.attempt.passed ? <CircleCheck className="mx-auto h-10 w-10" /> : <CircleX className="mx-auto h-10 w-10" />}
-        <h1 className="mt-3 font-display text-2xl font-bold">{pending ? "تم التسليم، والتصحيح جارٍ" : d.attempt.passed ? "أحسنت، نجحت في الاختبار" : "لم تبلغ درجة النجاح هذه المرة"}</h1>
+        {pending ? (
+          <Clock className="mx-auto h-10 w-10" />
+        ) : d.attempt.passed ? (
+          <CircleCheck className="mx-auto h-10 w-10" />
+        ) : (
+          <CircleX className="mx-auto h-10 w-10" />
+        )}
+        <h1 className="mt-3 font-display text-2xl font-bold">
+          {pending ? "تم التسليم، والتصحيح جارٍ" : d.attempt.passed ? "أحسنت، نجحت في الاختبار" : "لم تبلغ درجة النجاح هذه المرة"}
+        </h1>
         <p className="mt-2 text-sm">
           {d.test.title}
           {!pending && (
@@ -71,7 +79,7 @@ async function Result({ params, searchParams }: Pick<PageProps<"/learn/results/[
       </section>
 
       <div className="mt-6 flex flex-wrap gap-2">
-        <ButtonLink href={backHref as "/"} variant="secondary">
+        <ButtonLink href={backHref} variant="secondary">
           العودة للدرس
         </ButtonLink>
         {!pending && !d.attempt.passed && (

@@ -4,7 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { nextCookies } from "better-auth/next-js";
-import { captcha, twoFactor } from "better-auth/plugins";
+import { twoFactor } from "better-auth/plugins";
 import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -34,6 +34,38 @@ export const auth = betterAuth({
   baseURL: env.APP_URL,
   secret: env.BETTER_AUTH_SECRET,
   trustedOrigins: [env.APP_URL],
+
+  /**
+   * All account operations go through the site's Server Actions (they check the site's settings, apply request limits,
+   * and verify Turnstile). So we close their direct HTTP paths, otherwise anyone could bypass these protections
+   * by calling /api/auth directly. Closing applies to HTTP requests only, not to auth.api calls on the server.
+   * The only things left open: the email verification link, the password-reset link, reading the session, and logout.
+   */
+  disabledPaths: [
+    "/sign-up/email",
+    "/sign-in/email",
+    "/request-password-reset",
+    "/reset-password",
+    "/send-verification-email",
+    "/change-password",
+    "/change-email",
+    "/update-user",
+    "/delete-user",
+    "/set-password",
+    "/list-sessions",
+    "/revoke-session",
+    "/revoke-sessions",
+    "/revoke-other-sessions",
+    "/list-accounts",
+    "/two-factor/enable",
+    "/two-factor/disable",
+    "/two-factor/get-totp-uri",
+    "/two-factor/verify-totp",
+    "/two-factor/verify-backup-code",
+    "/two-factor/generate-backup-codes",
+    "/two-factor/send-otp",
+    "/two-factor/verify-otp",
+  ],
 
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -101,22 +133,8 @@ export const auth = betterAuth({
     freshAge: 60 * 15,
   },
 
-  rateLimit: {
-    enabled: env.NODE_ENV !== "test",
-    storage: "database",
-    window: 60,
-    max: 60,
-    customRules: {
-      "/sign-in/email": { window: 15 * 60, max: 10 },
-      "/sign-up/email": { window: 60 * 60, max: 30 },
-      "/request-password-reset": { window: 60 * 60, max: 5 },
-      "/send-verification-email": { window: 60 * 60, max: 5 },
-      "/reset-password": { window: 15 * 60, max: 10 },
-      "/two-factor/verify-totp": { window: 15 * 60, max: 10 },
-      "/two-factor/verify-backup-code": { window: 15 * 60, max: 5 },
-      "/change-password": { window: 15 * 60, max: 10 },
-    },
-  },
+  // A general limit on the remaining open HTTP paths. The account operations' limits are in the Server Actions (services/limits.ts)
+  rateLimit: { enabled: env.NODE_ENV !== "test", storage: "database", window: 60, max: 60 },
 
   advanced: {
     cookiePrefix: "rasokh",
@@ -150,10 +168,7 @@ export const auth = betterAuth({
       create: {
         // A suspended or deleted account can't open a new session
         before: async (session) => {
-          const [u] = await db
-            .select({ status: s.users.status, deletedAt: s.users.deletedAt })
-            .from(s.users)
-            .where(eq(s.users.id, session.userId));
+          const [u] = await db.select({ status: s.users.status, deletedAt: s.users.deletedAt }).from(s.users).where(eq(s.users.id, session.userId));
           if (!u || u.deletedAt) throw new APIError("UNAUTHORIZED", { message: "الحساب غير موجود." });
           if (u.status === "suspended") {
             throw new APIError("FORBIDDEN", { message: "تم إيقاف هذا الحساب. للاستفسار تواصل مع إدارة المنصة.", code: "ACCOUNT_SUSPENDED" });
@@ -175,22 +190,16 @@ export const auth = betterAuth({
         .from(s.accounts)
         .where(and(eq(s.accounts.userId, userId), eq(s.accounts.providerId, "credential")));
       if (acct?.password && isBcrypt(acct.password)) {
-        await db.update(s.accounts).set({ password: await hashPassword(password), updatedAt: new Date() }).where(eq(s.accounts.id, acct.id));
+        await db
+          .update(s.accounts)
+          .set({ password: await hashPassword(password), updatedAt: new Date() })
+          .where(eq(s.accounts.id, acct.id));
       }
     }),
   },
 
   plugins: [
     twoFactor({ issuer: "رسوخ", skipVerificationOnEnable: false, backupCodeOptions: { amount: 10, storeBackupCodes: "encrypted" } }),
-    ...(env.TURNSTILE_SECRET_KEY
-      ? [
-          captcha({
-            provider: "cloudflare-turnstile",
-            secretKey: env.TURNSTILE_SECRET_KEY,
-            endpoints: ["/sign-up/email", "/request-password-reset"],
-          }),
-        ]
-      : []),
     // Must be last: lets server actions set the session cookie
     nextCookies(),
   ],

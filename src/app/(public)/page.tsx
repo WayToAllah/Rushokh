@@ -82,7 +82,10 @@ async function StagesPreview() {
           const lessons = st.subjects.flatMap((s) => s.series).reduce((n, se) => n + se.lessons.length, 0);
           return (
             <li key={st.id} className="relative">
-              <span className={`absolute -start-[1.95rem] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-gold-300 ${i === stages.length - 1 ? "bg-gold" : "bg-brand"}`} aria-hidden="true" />
+              <span
+                className={`absolute -start-[1.95rem] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-gold-300 ${i === stages.length - 1 ? "bg-gold" : "bg-brand"}`}
+                aria-hidden="true"
+              />
               <p className="font-display text-xl font-bold">مرحلة {st.title}</p>
               <p className="text-sm text-white/65">
                 {st.subjects.map((s) => s.title).join("، ")}

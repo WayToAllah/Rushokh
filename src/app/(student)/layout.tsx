@@ -21,7 +21,11 @@ export default function StudentLayout({ children }: LayoutProps<"/">) {
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
           <Brand href="/learn" subtitle={false} />
           <nav aria-label="التنقل الرئيسي" className="hidden items-center gap-1 md:flex">
-            <NavLinks items={NAV} className="rounded-md px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-sunken hover:text-ink" activeClassName="bg-brand-50 text-brand" />
+            <NavLinks
+              items={NAV}
+              className="rounded-md px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-sunken hover:text-ink"
+              activeClassName="bg-brand-50 text-brand"
+            />
           </nav>
           <div className="ms-auto flex items-center gap-1">
             <Suspense fallback={<Skeleton className="h-9 w-40 rounded-full" />}>
@@ -37,9 +41,13 @@ export default function StudentLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <footer className="border-t border-line py-6 text-center text-xs text-ink-faint">
-        <Link href="/privacy" className="hover:underline">سياسة الخصوصية</Link>
+        <Link href="/privacy" className="hover:underline">
+          سياسة الخصوصية
+        </Link>
         <span className="mx-2">|</span>
-        <Link href="/terms" className="hover:underline">شروط الاستخدام</Link>
+        <Link href="/terms" className="hover:underline">
+          شروط الاستخدام
+        </Link>
       </footer>
     </div>
   );
@@ -50,13 +58,26 @@ async function Account() {
   const unread = await unreadCount(v.id);
   return (
     <>
-      <Link href="/learn/notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink-soft hover:bg-sunken hover:text-ink" aria-label={unread ? `الإشعارات، ${unread} غير مقروءة` : "الإشعارات"}>
+      <Link
+        href="/learn/notifications"
+        className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink-soft hover:bg-sunken hover:text-ink"
+        aria-label={unread ? `الإشعارات، ${unread} غير مقروءة` : "الإشعارات"}
+      >
         <Bell className="h-5 w-5" />
         {unread > 0 && (
-          <span className="absolute end-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-white">{unread > 9 ? "9+" : unread}</span>
+          <span className="absolute end-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-white">
+            {unread > 9 ? "9+" : unread}
+          </span>
         )}
       </Link>
-      <UserMenu name={v.name} email={v.email} links={[{ href: "/account", label: "حسابي", icon: "user" }, { href: "/account/security", label: "الأمان والأجهزة", icon: "shield" }]} />
+      <UserMenu
+        name={v.name}
+        email={v.email}
+        links={[
+          { href: "/account", label: "حسابي", icon: "user" },
+          { href: "/account/security", label: "الأمان والأجهزة", icon: "shield" },
+        ]}
+      />
     </>
   );
 }

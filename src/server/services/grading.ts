@@ -59,13 +59,18 @@ export async function reviewQueue() {
       ...a,
       autoEarned: auto.reduce((n, x) => n + (x.points ?? 0), 0),
       autoTotal: auto.reduce((n, x) => n + x.maxPoints, 0),
-      essays: mine.filter((x) => x.isCorrect === null).map((x) => ({ answerId: x.id, question: x.question, answer: x.answer, maxPoints: x.maxPoints, modelAnswer: x.modelAnswer })),
+      essays: mine
+        .filter((x) => x.isCorrect === null)
+        .map((x) => ({ answerId: x.id, question: x.question, answer: x.answer, maxPoints: x.maxPoints, modelAnswer: x.modelAnswer })),
     };
   });
 }
 
 export async function pendingReviewCount() {
-  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(s.testAttempts).where(eq(s.testAttempts.status, "pending_review"));
+  const [r] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(s.testAttempts)
+    .where(eq(s.testAttempts.status, "pending_review"));
   return r?.n ?? 0;
 }
 
@@ -109,7 +114,10 @@ export async function gradeAttempt(graderId: string, attemptId: number, grades: 
 
   const href = `/learn/results/${attemptId}`;
   await notify(outcome.studentId, { type: "essay_graded", title: `صدرت نتيجة «${outcome.test.title}»`, body: `درجتك ${outcome.score}%`, href });
-  const [student] = await db.select({ email: s.users.email, name: s.users.name }).from(s.users).where(and(eq(s.users.id, outcome.studentId)));
+  const [student] = await db
+    .select({ email: s.users.email, name: s.users.name })
+    .from(s.users)
+    .where(and(eq(s.users.id, outcome.studentId)));
   if (student && (await wantsEmail(outcome.studentId))) {
     void sendEmailQuietly(student.email, "essayGraded", { name: student.name, testTitle: outcome.test.title, url: new URL(href, env.APP_URL).toString() });
   }

@@ -89,7 +89,10 @@ export async function saveDraftAction(input: { attemptId: number; answers: z.inf
   });
 }
 
-export async function submitAttemptAction(input: { attemptId: number; answers: z.infer<typeof answers> }): Promise<ActionResult<{ completedStages: string[] }>> {
+export async function submitAttemptAction(input: {
+  attemptId: number;
+  answers: z.infer<typeof answers>;
+}): Promise<ActionResult<{ completedStages: string[] }>> {
   const res = await run(z.object({ attemptId: id, answers }), input, async (d) => {
     const v = await assertStudent();
     const r = await tests.submitAttempt(v.id, d.attemptId, d.answers);

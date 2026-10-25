@@ -49,11 +49,7 @@ export function EmailLayout({ preview, title, children }: { preview: string; tit
 }
 
 export function P({ children, muted }: { children: ReactNode; muted?: boolean }) {
-  return (
-    <Text style={{ margin: "0 0 12px", fontSize: 15, lineHeight: "26px", color: muted ? colors.soft : colors.ink }}>
-      {children}
-    </Text>
-  );
+  return <Text style={{ margin: "0 0 12px", fontSize: 15, lineHeight: "26px", color: muted ? colors.soft : colors.ink }}>{children}</Text>;
 }
 
 export function Cta({ href, children }: { href: string; children: ReactNode }) {
@@ -82,12 +78,8 @@ export function FallbackLink({ href }: { href: string }) {
   return (
     <>
       <Hr style={{ borderColor: colors.line, margin: "20px 0 14px" }} />
-      <Text style={{ margin: 0, fontSize: 12, color: colors.soft, lineHeight: "20px" }}>
-        إن لم يعمل الزر، انسخ الرابط التالي وافتحه في المتصفح:
-      </Text>
-      <Text style={{ margin: "6px 0 0", fontSize: 12, color: colors.teal, direction: "ltr", textAlign: "left", wordBreak: "break-all" }}>
-        {href}
-      </Text>
+      <Text style={{ margin: 0, fontSize: 12, color: colors.soft, lineHeight: "20px" }}>إن لم يعمل الزر، انسخ الرابط التالي وافتحه في المتصفح:</Text>
+      <Text style={{ margin: "6px 0 0", fontSize: 12, color: colors.teal, direction: "ltr", textAlign: "left", wordBreak: "break-all" }}>{href}</Text>
     </>
   );
 }

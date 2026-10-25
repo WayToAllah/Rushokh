@@ -58,7 +58,14 @@ export function LessonPlayer({ media, lessonId, title, resumeAt }: { media: Medi
         videoId: media.videoId,
         width: "100%",
         height: "100%",
-        playerVars: { rel: 0, modestbranding: 1, hl: "ar", start: Math.max(media.start, resumeAt > 30 ? Math.floor(resumeAt) - 5 : 0), playsinline: 1, ...(media.listId ? { list: media.listId } : {}) },
+        playerVars: {
+          rel: 0,
+          modestbranding: 1,
+          hl: "ar",
+          start: Math.max(media.start, resumeAt > 30 ? Math.floor(resumeAt) - 5 : 0),
+          playsinline: 1,
+          ...(media.listId ? { list: media.listId } : {}),
+        },
         events: {
           onStateChange: (e: { data: number }) => {
             // On pause or end we record the position right away, so the student resumes from the same spot
@@ -86,10 +93,18 @@ export function LessonPlayer({ media, lessonId, title, resumeAt }: { media: Medi
   }, [media, lessonId, resumeAt]);
 
   if (media.kind === "youtube" && media.videoId) {
-    return <div ref={host} className="aspect-video w-full overflow-hidden rounded-[var(--radius-lg)] bg-black [&_iframe]:h-full [&_iframe]:w-full" aria-label={title} />;
+    return (
+      <div
+        ref={host}
+        className="aspect-video w-full overflow-hidden rounded-[var(--radius-lg)] bg-black [&_iframe]:h-full [&_iframe]:w-full"
+        aria-label={title}
+      />
+    );
   }
   if (media.kind === "video") {
-    return <video ref={mediaEl} src={media.src} controls preload="metadata" className="aspect-video w-full rounded-[var(--radius-lg)] bg-black" aria-label={title} />;
+    return (
+      <video ref={mediaEl} src={media.src} controls preload="metadata" className="aspect-video w-full rounded-[var(--radius-lg)] bg-black" aria-label={title} />
+    );
   }
   if (media.kind === "audio") {
     return (
@@ -102,7 +117,11 @@ export function LessonPlayer({ media, lessonId, title, resumeAt }: { media: Medi
     <iframe
       src={media.src}
       title={title}
-      className={media.ratio === "doc" ? "h-[75vh] w-full rounded-[var(--radius-lg)] border border-line bg-white" : "aspect-video w-full rounded-[var(--radius-lg)] bg-black"}
+      className={
+        media.ratio === "doc"
+          ? "h-[75vh] w-full rounded-[var(--radius-lg)] border border-line bg-white"
+          : "aspect-video w-full rounded-[var(--radius-lg)] bg-black"
+      }
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
       allowFullScreen
       referrerPolicy="strict-origin-when-cross-origin"

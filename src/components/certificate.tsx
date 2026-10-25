@@ -30,13 +30,17 @@ export function Certificate({
           <p className="mt-[3%] text-[clamp(0.8rem,1.8vw,1.1rem)] text-ink-soft">تشهد أكاديمية رسوخ بأن {female ? "الطالبة" : "الطالب"}</p>
           <p className="mt-[2%] font-display text-[clamp(1.5rem,4.5vw,2.9rem)] font-bold text-gold">{snapshot.studentName}</p>
           <p className="mx-auto mt-[2%] max-w-[46ch] text-[clamp(0.8rem,1.8vw,1.1rem)] leading-[2] text-ink-soft">
-            {female ? "قد أتمّت" : "قد أتمّ"} بحمد الله جميع متطلبات هذه المرحلة: {snapshot.lessons} درسًا، و{snapshot.books} من الكتب المقررة، والنجاح في {snapshot.tests} من الاختبارات، بتاريخ {formatDate(completedAt)}.
+            {female ? "قد أتمّت" : "قد أتمّ"} بحمد الله جميع متطلبات هذه المرحلة: {snapshot.lessons} درسًا، و{snapshot.books} من الكتب المقررة، والنجاح في{" "}
+            {snapshot.tests} من الاختبارات، بتاريخ {formatDate(completedAt)}.
           </p>
         </div>
         <div className="flex w-full items-end justify-between text-[clamp(0.6rem,1.3vw,0.85rem)] text-ink-soft">
           <div className="text-start">
             <p>
-              رمز الشهادة: <bdi dir="ltr" className="font-semibold text-brand">{code}</bdi>
+              رمز الشهادة:{" "}
+              <bdi dir="ltr" className="font-semibold text-brand">
+                {code}
+              </bdi>
             </p>
             <p className="mt-0.5">
               للتحقق: <bdi dir="ltr">{verifyUrl}</bdi>

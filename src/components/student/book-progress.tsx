@@ -28,7 +28,16 @@ export function BookPageForm({ bookId, current, total }: { bookId: number; curre
       <label className="text-sm text-ink-soft" htmlFor={`page-${bookId}`}>
         وصلت للصفحة
       </label>
-      <Input id={`page-${bookId}`} type="number" inputMode="numeric" min={0} max={total} value={value} onChange={(e) => setValue(e.target.value)} className="h-9 w-20 text-center" />
+      <Input
+        id={`page-${bookId}`}
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={total}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        className="h-9 w-20 text-center"
+      />
       <span className="text-sm text-ink-faint">من {total}</span>
       <Button type="submit" size="sm" variant={changed ? "primary" : "secondary"} disabled={pending || !changed}>
         {pending && <Spinner />}

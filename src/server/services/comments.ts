@@ -1,6 +1,5 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/server/db";
 import * as s from "@/server/db/schema";
 import { isStaff } from "@/server/auth/permissions";
@@ -25,7 +24,6 @@ export type CommentView = {
   editedAt: Date | null;
   replies: CommentView[];
 };
-
 
 /** The lesson discussion: pinned first, then oldest to newest, and replies under each comment. Hidden ones don't appear */
 export async function lessonComments(lessonId: number, viewerId: string): Promise<CommentView[]> {
@@ -95,7 +93,10 @@ export async function postComment(author: { id: string; role: Role }, lessonId: 
   if (parent && parent.authorId !== author.id) {
     const href = `/learn/lessons/${lessonId}?tab=discussion#c${rootId}`;
     await notify(parent.authorId, { type: "comment_reply", title: `رد جديد على مشاركتك في «${lesson.title}»`, href });
-    const [target] = await db.select({ email: s.users.email, name: s.users.name, deletedAt: s.users.deletedAt }).from(s.users).where(eq(s.users.id, parent.authorId));
+    const [target] = await db
+      .select({ email: s.users.email, name: s.users.name, deletedAt: s.users.deletedAt })
+      .from(s.users)
+      .where(eq(s.users.id, parent.authorId));
     if (target && !target.deletedAt && (await wantsEmail(parent.authorId))) {
       void sendEmailQuietly(target.email, "commentReply", { name: target.name, lessonTitle: lesson.title, url: new URL(href, env.APP_URL).toString() });
     }
@@ -108,10 +109,7 @@ export async function hideComment(actor: { id: string; canModerate: boolean }, c
   const [c] = await db.select().from(s.comments).where(eq(s.comments.id, commentId));
   if (!c || c.hiddenAt) throw new UserError("التعليق غير موجود.");
   if (c.authorId !== actor.id && !actor.canModerate) throw new UserError("لا يمكنك حذف تعليق غيرك.");
-  await db
-    .update(s.comments)
-    .set({ hiddenAt: new Date(), hiddenById: actor.id })
-    .where(selfAndReplies(commentId));
+  await db.update(s.comments).set({ hiddenAt: new Date(), hiddenById: actor.id }).where(selfAndReplies(commentId));
   return c;
 }
 
@@ -127,9 +125,7 @@ export async function setPinned(commentId: number, pinned: boolean) {
 
 /** For the moderation team: the latest student questions, and which ones haven't had a reply from the team yet */
 export async function discussionsInbox({ onlyUnanswered, limit = 50 }: { onlyUnanswered: boolean; limit?: number }) {
-  const reply = alias(s.comments, "reply");
-  const replier = alias(s.users, "replier");
-  const answered = sql<boolean>`exists (select 1 from ${reply} join ${replier} on ${replier.id} = ${reply.authorId} where ${reply.parentId} = ${s.comments.id} and ${reply.hiddenAt} is null and ${replier.role} <> 'student')`;
+  const answered = sql<boolean>`exists (select 1 from comments r join users ru on ru.id = r.author_id where r.parent_id = "comments"."id" and r.hidden_at is null and ru.role <> 'student')`;
   const rows = await db
     .select({
       id: s.comments.id,

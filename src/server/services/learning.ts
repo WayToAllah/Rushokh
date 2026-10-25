@@ -8,16 +8,7 @@ import { UserError } from "@/server/errors";
 import { certificatesOf, newCertificateCode } from "./certificates";
 import { loadCurriculum, loadStudentState } from "./curriculum";
 import { notify, wantsEmail } from "./notifications";
-import {
-  canAccessStage,
-  locateBook,
-  locateLesson,
-  planAdvance,
-  resolveCurrentStage,
-  stageTally,
-  type CStage,
-  type StudentState,
-} from "./progress-core";
+import { canAccessStage, locateBook, locateLesson, planAdvance, resolveCurrentStage, stageTally, type CStage, type StudentState } from "./progress-core";
 import { getSetting } from "./settings";
 import { embedFor } from "@/lib/media";
 
@@ -98,7 +89,11 @@ async function applyAdvance(userId: string, stages: CStage[], state: StudentStat
       href: `/learn/certificates`,
     });
     if (user && (await wantsEmail(userId))) {
-      void sendEmailQuietly(user.email, "stageCompleted", { name: user.name, stageTitle: stage.title, url: new URL("/learn/certificates", env.APP_URL).toString() });
+      void sendEmailQuietly(user.email, "stageCompleted", {
+        name: user.name,
+        stageTitle: stage.title,
+        url: new URL("/learn/certificates", env.APP_URL).toString(),
+      });
     }
   }
   await db.update(s.studentProfiles).set({ currentStageId: plan.newCurrentId, updatedAt: new Date() }).where(eq(s.studentProfiles.userId, userId));
@@ -107,7 +102,10 @@ async function applyAdvance(userId: string, stages: CStage[], state: StudentStat
 
 /** After any progress: did the student complete a stage? Returns the names of the completed stages (to congratulate them) */
 export async function advance(userId: string): Promise<string[]> {
-  const before = await db.select({ stageId: s.stageCompletions.stageId }).from(s.stageCompletions).where(and(eq(s.stageCompletions.userId, userId), isNull(s.stageCompletions.revokedAt)));
+  const before = await db
+    .select({ stageId: s.stageCompletions.stageId })
+    .from(s.stageCompletions)
+    .where(and(eq(s.stageCompletions.userId, userId), isNull(s.stageCompletions.revokedAt)));
   const ctx = await getStudentContext(userId);
   const prior = new Set(before.map((b) => b.stageId));
   return ctx.certificates.filter((c) => !prior.has(c.stageId)).map((c) => c.snapshot.stageTitle);
@@ -131,7 +129,10 @@ export async function setLessonCompleted(userId: string, lessonId: number, compl
 
   if (completed) {
     const threshold = await getSetting("lessonWatchThreshold");
-    const [p] = await db.select().from(s.lessonProgress).where(and(eq(s.lessonProgress.userId, userId), eq(s.lessonProgress.lessonId, lessonId)));
+    const [p] = await db
+      .select()
+      .from(s.lessonProgress)
+      .where(and(eq(s.lessonProgress.userId, userId), eq(s.lessonProgress.lessonId, lessonId)));
     const duration = loc.lesson.durationSeconds;
     // The condition only applies to media whose watching we can measure (YouTube and direct video/audio files)
     const kind = embedFor(loc.lesson.videoUrl)?.kind;
@@ -204,7 +205,10 @@ export async function setBookPage(userId: string, bookId: number, page: number) 
 }
 
 export async function getNote(userId: string, lessonId: number) {
-  const [n] = await db.select().from(s.lessonNotes).where(and(eq(s.lessonNotes.userId, userId), eq(s.lessonNotes.lessonId, lessonId)));
+  const [n] = await db
+    .select()
+    .from(s.lessonNotes)
+    .where(and(eq(s.lessonNotes.userId, userId), eq(s.lessonNotes.lessonId, lessonId)));
   return n ?? null;
 }
 

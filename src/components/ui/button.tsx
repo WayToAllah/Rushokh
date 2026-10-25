@@ -31,6 +31,7 @@ export function Button({ variant, size, className, type = "button", ...props }: 
   return <button type={type} className={buttonClass({ variant, size }, className)} {...props} />;
 }
 
-export function ButtonLink({ variant, size, className, ...props }: ComponentProps<typeof Link> & ButtonStyle) {
-  return <Link className={buttonClass({ variant, size }, className)} {...props} />;
+/** A link styled as a button. href is internal or external text (typed links are checked in direct Link usage) */
+export function ButtonLink({ variant, size, className, href, ...props }: Omit<ComponentProps<typeof Link>, "href"> & ButtonStyle & { href: string }) {
+  return <Link className={buttonClass({ variant, size }, className)} href={href as "/"} {...props} />;
 }

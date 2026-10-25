@@ -98,7 +98,13 @@ export async function getTestOverview(userId: string, testId: number) {
       timeLimitMinutes: row.timeLimitMinutes,
       questionCount: loc.test.questionCount,
     },
-    place: { stage: loc.stage.title, subject: loc.subject.title, series: loc.series.title, seriesId: loc.series.id, lesson: loc.lesson ? { id: loc.lesson.id, title: loc.lesson.title } : null },
+    place: {
+      stage: loc.stage.title,
+      subject: loc.subject.title,
+      series: loc.series.title,
+      seriesId: loc.series.id,
+      lesson: loc.lesson ? { id: loc.lesson.id, title: loc.lesson.title } : null,
+    },
     eligibility,
     passed: attempts.some((a) => a.status === "graded" && a.passed),
     attempts: attempts
@@ -276,11 +282,7 @@ export async function getAttemptResult(userId: string, attemptId: number) {
 
   const everPassed = (await attemptsOf(userId, test.id)).some((a) => a.status === "graded" && a.passed);
   const reveal = revealDetails(test.feedbackMode, everPassed);
-  const answers = await db
-    .select()
-    .from(s.attemptAnswers)
-    .where(eq(s.attemptAnswers.attemptId, attemptId))
-    .orderBy(asc(s.attemptAnswers.id));
+  const answers = await db.select().from(s.attemptAnswers).where(eq(s.attemptAnswers.attemptId, attemptId)).orderBy(asc(s.attemptAnswers.id));
   const questions = reveal ? new Map((await loadQuestions(test.id)).map((q) => [q.id, q])) : new Map<number, QItem>();
   const orderIndex = new Map(attempt.questionOrder.map((o, i) => [o.questionId, i]));
   answers.sort((a, b) => (orderIndex.get(a.questionId) ?? 0) - (orderIndex.get(b.questionId) ?? 0));
@@ -288,7 +290,14 @@ export async function getAttemptResult(userId: string, attemptId: number) {
   return {
     inProgress: false as const,
     test: { id: test.id, title: test.title, passPercent: test.passPercent, lessonId: test.lessonId, seriesId: test.seriesId },
-    attempt: { id: attempt.id, status: attempt.status, score: attempt.score, passed: attempt.passed, submittedAt: attempt.submittedAt, gradedAt: attempt.gradedAt },
+    attempt: {
+      id: attempt.id,
+      status: attempt.status,
+      score: attempt.score,
+      passed: attempt.passed,
+      submittedAt: attempt.submittedAt,
+      gradedAt: attempt.gradedAt,
+    },
     reveal,
     items: answers.map((a) => {
       const q = questions.get(a.questionId);

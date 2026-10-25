@@ -7,9 +7,7 @@ import { UserError } from "@/server/errors";
  * The unified result of every action. The UI never receives a raw server error message:
  * either an Arabic message we wrote (UserError / validation errors), or a generic message, and the details stay in the server log.
  */
-export type ActionResult<T = undefined> =
-  | { ok: true; data: T; message?: string }
-  | { ok: false; error: string; fieldErrors?: Record<string, string> };
+export type ActionResult<T = undefined> = { ok: true; data: T; message?: string } | { ok: false; error: string; fieldErrors?: Record<string, string> };
 
 export { UserError };
 

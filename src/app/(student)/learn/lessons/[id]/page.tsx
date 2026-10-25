@@ -101,7 +101,7 @@ async function Lesson({ params, searchParams }: Pick<PageProps<"/learn/lessons/[
           {external ? (
             <>
               <p className="text-ink-soft">يُعرض هذا الدرس في موقعه الأصلي.</p>
-              <ButtonLink href={external.toString() as "/"} target="_blank" rel="noopener noreferrer" variant="secondary">
+              <ButtonLink href={external.toString()} target="_blank" rel="noopener noreferrer" variant="secondary">
                 فتح الدرس
               </ButtonLink>
             </>
@@ -155,7 +155,7 @@ async function Lesson({ params, searchParams }: Pick<PageProps<"/learn/lessons/[
               <ul className="flex flex-wrap gap-2">
                 {d.lesson.summaryFileUrl && toSafeUrl(d.lesson.summaryFileUrl) && (
                   <li>
-                    <ButtonLink href={toSafeUrl(d.lesson.summaryFileUrl)!.toString() as "/"} target="_blank" rel="noopener noreferrer" variant="secondary" size="sm">
+                    <ButtonLink href={toSafeUrl(d.lesson.summaryFileUrl)!.toString()} target="_blank" rel="noopener noreferrer" variant="secondary" size="sm">
                       <FileText className="h-4 w-4" /> ملف الملخص
                     </ButtonLink>
                   </li>
@@ -163,7 +163,7 @@ async function Lesson({ params, searchParams }: Pick<PageProps<"/learn/lessons/[
                 {d.books.map((b) =>
                   toSafeUrl(b.fileUrl) ? (
                     <li key={b.id}>
-                      <ButtonLink href={toSafeUrl(b.fileUrl)!.toString() as "/"} target="_blank" rel="noopener noreferrer" variant="secondary" size="sm">
+                      <ButtonLink href={toSafeUrl(b.fileUrl)!.toString()} target="_blank" rel="noopener noreferrer" variant="secondary" size="sm">
                         <BookOpen className="h-4 w-4" /> {b.title}
                       </ButtonLink>
                     </li>

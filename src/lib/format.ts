@@ -1,7 +1,13 @@
 /** Formatting dates, durations and numbers in Arabic */
 
-const dateFmt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Cairo" });
-const dateTimeFmt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" });
+const dateFmt = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Cairo" });
+const dateTimeFmt = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Africa/Cairo",
+});
 
 export const formatDate = (d: Date | string | null | undefined) => (d ? dateFmt.format(new Date(d)) : "");
 export const formatDateTime = (d: Date | string | null | undefined) => (d ? dateTimeFmt.format(new Date(d)) : "");
@@ -30,7 +36,7 @@ export const testsWord = (n: number) => plural(n, ["اختبار واحد", "ا�
 
 export function relativeTime(d: Date | string): string {
   const diff = (Date.now() - new Date(d).getTime()) / 1000;
-  const rtf = new Intl.RelativeTimeFormat("ar", { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat("ar-u-nu-latn", { numeric: "auto" });
   if (diff < 60) return "الآن";
   if (diff < 3600) return rtf.format(-Math.round(diff / 60), "minute");
   if (diff < 86400) return rtf.format(-Math.round(diff / 3600), "hour");

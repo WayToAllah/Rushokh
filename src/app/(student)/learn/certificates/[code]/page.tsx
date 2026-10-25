@@ -35,7 +35,13 @@ async function View({ params }: Pick<PageProps<"/learn/certificates/[code]">, "p
           <PrintButton />
         </div>
       </div>
-      <Certificate code={cert.certificateCode} completedAt={cert.completedAt} snapshot={cert.snapshot} signatory={await getSetting("certificateSignatory")} verifyUrl={verifyUrl.replace(/^https?:\/\//, "")} />
+      <Certificate
+        code={cert.certificateCode}
+        completedAt={cert.completedAt}
+        snapshot={cert.snapshot}
+        signatory={await getSetting("certificateSignatory")}
+        verifyUrl={verifyUrl.replace(/^https?:\/\//, "")}
+      />
     </div>
   );
 }

@@ -36,7 +36,9 @@ async function Overview({ params }: Pick<PageProps<"/learn/tests/[id]">, "params
     throw e;
   }
   const { test, eligibility: el } = d;
-  const back = d.place.lesson ? { href: `/learn/lessons/${d.place.lesson.id}?tab=questions`, label: `العودة إلى ${d.place.lesson.title}` } : { href: `/learn/series/${d.place.seriesId}`, label: `العودة إلى ${d.place.series}` };
+  const back = d.place.lesson
+    ? { href: `/learn/lessons/${d.place.lesson.id}?tab=questions`, label: `العودة إلى ${d.place.lesson.title}` }
+    : { href: `/learn/series/${d.place.seriesId}`, label: `العودة إلى ${d.place.series}` };
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -64,7 +66,9 @@ async function Overview({ params }: Pick<PageProps<"/learn/tests/[id]">, "params
       </ul>
 
       {test.instructions && <p className="prose-ar mt-6 rounded-[var(--radius-md)] bg-surface p-4 text-sm text-ink-soft">{test.instructions}</p>}
-      <p className="mt-6 text-sm leading-7 text-ink-soft">تُحفظ إجاباتك تلقائيًا أثناء الحل، فلا تضيع إن أُغلقت الصفحة. ويُرتّب كل اختبار بترتيب مختلف لكل محاولة.</p>
+      <p className="mt-6 text-sm leading-7 text-ink-soft">
+        تُحفظ إجاباتك تلقائيًا أثناء الحل، فلا تضيع إن أُغلقت الصفحة. ويُرتّب كل اختبار بترتيب مختلف لكل محاولة.
+      </p>
 
       <div className="mt-6">
         {el.ok ? (

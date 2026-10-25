@@ -12,7 +12,19 @@ import { cn } from "@/lib/cn";
 import { deleteCommentAction, postCommentAction } from "@/server/actions/learning";
 import type { CommentView } from "@/server/services/comments";
 
-export function CommentComposer({ lessonId, parentId, onDone, autoFocus, placeholder }: { lessonId: number; parentId?: number; onDone?: () => void; autoFocus?: boolean; placeholder?: string }) {
+export function CommentComposer({
+  lessonId,
+  parentId,
+  onDone,
+  autoFocus,
+  placeholder,
+}: {
+  lessonId: number;
+  parentId?: number;
+  onDone?: () => void;
+  autoFocus?: boolean;
+  placeholder?: string;
+}) {
   const [text, setText] = useState("");
   const [pending, start] = useTransition();
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -91,7 +103,12 @@ export function CommentThread({ c, lessonId, canModerate }: { c: CommentView; le
 function CommentBody({ c, canModerate }: { c: CommentView; canModerate: boolean }) {
   return (
     <div className="flex gap-3">
-      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold", c.authorIsStaff ? "bg-brand text-white" : "bg-sunken text-ink-soft")}>
+      <span
+        className={cn(
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
+          c.authorIsStaff ? "bg-brand text-white" : "bg-sunken text-ink-soft",
+        )}
+      >
         {c.authorName.charAt(0)}
       </span>
       <div className="min-w-0 flex-1">

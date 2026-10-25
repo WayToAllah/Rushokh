@@ -22,7 +22,10 @@ export async function getProfile(userId: string) {
   return row ?? null;
 }
 
-export async function updateProfile(userId: string, data: { name: string; gender: s.Gender; phone: string | null; birthYear: number | null; city: string | null; emailNotifications: boolean }) {
+export async function updateProfile(
+  userId: string,
+  data: { name: string; gender: s.Gender; phone: string | null; birthYear: number | null; city: string | null; emailNotifications: boolean },
+) {
   await db.transaction(async (tx) => {
     await tx.update(s.users).set({ name: data.name, updatedAt: new Date() }).where(eq(s.users.id, userId));
     await tx
@@ -30,7 +33,14 @@ export async function updateProfile(userId: string, data: { name: string; gender
       .values({ userId, gender: data.gender, phone: data.phone, birthYear: data.birthYear, city: data.city, emailNotifications: data.emailNotifications })
       .onConflictDoUpdate({
         target: s.studentProfiles.userId,
-        set: { gender: data.gender, phone: data.phone, birthYear: data.birthYear, city: data.city, emailNotifications: data.emailNotifications, updatedAt: new Date() },
+        set: {
+          gender: data.gender,
+          phone: data.phone,
+          birthYear: data.birthYear,
+          city: data.city,
+          emailNotifications: data.emailNotifications,
+          updatedAt: new Date(),
+        },
       });
   });
 }
@@ -47,7 +57,15 @@ export async function deleteStudentAccount(userId: string) {
     const now = new Date();
     await tx
       .update(s.users)
-      .set({ name: "حساب محذوف", email: `deleted-${userId}@deleted.invalid`, emailVerified: false, image: null, deletedAt: now, status: "suspended", updatedAt: now })
+      .set({
+        name: "حساب محذوف",
+        email: `deleted-${userId}@deleted.invalid`,
+        emailVerified: false,
+        image: null,
+        deletedAt: now,
+        status: "suspended",
+        updatedAt: now,
+      })
       .where(eq(s.users.id, userId));
     await tx.update(s.studentProfiles).set({ phone: null, city: null, birthYear: null, emailNotifications: false }).where(eq(s.studentProfiles.userId, userId));
     await tx.delete(s.sessions).where(eq(s.sessions.userId, userId));

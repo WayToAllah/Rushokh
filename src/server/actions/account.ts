@@ -9,6 +9,7 @@ import { authErrorMessage } from "@/server/auth/errors";
 import { assertStudent, assertViewer } from "@/server/auth/session";
 import { GENDERS } from "@/server/db/schema";
 import * as account from "@/server/services/account";
+import { hitLimit } from "@/server/services/limits";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import * as s from "@/server/db/schema";
@@ -65,12 +66,14 @@ export async function changePasswordAction(_: FormState, form: FormData): Promis
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) return { ok: false, error: "راجع الحقول المظللة.", fieldErrors: fieldErrorsOf(parsed.error) };
   try {
-    await assertViewer();
+    const v = await assertViewer();
+    await hitLimit(`change-pw:${v.id}`, 10, 15 * 60, "محاولات كثيرة.");
     await auth.api.changePassword({
       body: { currentPassword: parsed.data.current, newPassword: parsed.data.password, revokeOtherSessions: true },
       headers: await headers(),
     });
   } catch (err) {
+    if (err instanceof UserError) return { ok: false, error: err.message };
     const { code, message } = authErrorMessage(err);
     if (code === "INVALID_PASSWORD") return { ok: false, error: "كلمة المرور الحالية غير صحيحة.", fieldErrors: { current: "كلمة المرور الحالية غير صحيحة." } };
     return { ok: false, error: message };
@@ -84,8 +87,10 @@ export async function changeEmailAction(_: FormState, form: FormData): Promise<F
   try {
     const v = await assertViewer();
     if (v.email.toLowerCase() === parsed.data) return { ok: false, error: "هذا هو بريدك الحالي." };
+    await hitLimit(`change-email:${v.id}`, 5, 60 * 60, "طلبات كثيرة لتغيير البريد.");
     await auth.api.changeEmail({ body: { newEmail: parsed.data, callbackURL: "/account/security?email=changed" }, headers: await headers() });
   } catch (err) {
+    if (err instanceof UserError) return { ok: false, error: err.message };
     return { ok: false, error: authErrorMessage(err).message };
   }
   return { ok: true, data: undefined, message: "أرسلنا رابط تأكيد إلى البريد الجديد. لن يتغير بريدك حتى تفتح الرابط." };
@@ -116,6 +121,7 @@ export async function deleteAccountAction(_: FormState, form: FormData): Promise
   if (form.get("confirm") !== "حذف حسابي") return { ok: false, error: "اكتب «حذف حسابي» للتأكيد.", fieldErrors: { confirm: "اكتب «حذف حسابي» للتأكيد." } };
   try {
     const v = await assertStudent();
+    await hitLimit(`delete-acct:${v.id}`, 5, 15 * 60, "محاولات كثيرة.");
     // We confirm it's the account owner with their password before deleting
     const ctx = await auth.$context;
     const accounts = await ctx.internalAdapter.findAccounts(v.id);
@@ -125,6 +131,7 @@ export async function deleteAccountAction(_: FormState, form: FormData): Promise
     }
     await account.deleteStudentAccount(v.id);
   } catch (err) {
+    if (err instanceof UserError) return { ok: false, error: err.message };
     return { ok: false, error: authErrorMessage(err).message };
   }
   redirect("/?deleted=1");

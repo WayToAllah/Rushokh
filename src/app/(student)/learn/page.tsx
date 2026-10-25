@@ -28,11 +28,7 @@ async function Dashboard() {
   const first = firstName(v.name);
 
   if (!d.current) {
-    return (
-      <EmptyState title={`أهلًا بك يا ${first}`}>
-        لم تُنشر مراحل المنهج بعد. سيظهر المحتوى هنا فور إضافته، وسنخبرك بذلك.
-      </EmptyState>
-    );
+    return <EmptyState title={`أهلًا بك يا ${first}`}>لم تُنشر مراحل المنهج بعد. سيظهر المحتوى هنا فور إضافته، وسنخبرك بذلك.</EmptyState>;
   }
   const t = d.current.tally;
 

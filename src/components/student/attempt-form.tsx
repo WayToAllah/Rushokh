@@ -26,10 +26,11 @@ export function AttemptForm({ attemptId, questions, initial, deadline }: { attem
   latest.current = answers;
 
   const answered = useMemo(
-    () => questions.filter((q) => {
-      const a = answers[String(q.id)];
-      return q.type === "mcq" || q.type === "true_false" ? a?.optionId != null : !!a?.text?.trim();
-    }).length,
+    () =>
+      questions.filter((q) => {
+        const a = answers[String(q.id)];
+        return q.type === "mcq" || q.type === "true_false" ? a?.optionId != null : !!a?.text?.trim();
+      }).length,
     [answers, questions],
   );
   const unanswered = questions.length - answered;
@@ -118,17 +119,40 @@ export function AttemptForm({ attemptId, questions, initial, deadline }: { attem
                               checked ? "border-brand-500 bg-brand-50 text-brand" : "border-line hover:border-line-strong hover:bg-paper",
                             )}
                           >
-                            <input type="radio" name={`q${q.id}`} value={o.id} checked={checked} onChange={() => update(q.id, { optionId: o.id })} className="h-4 w-4 accent-[var(--color-brand-500)]" />
+                            <input
+                              type="radio"
+                              name={`q${q.id}`}
+                              value={o.id}
+                              checked={checked}
+                              onChange={() => update(q.id, { optionId: o.id })}
+                              className="h-4 w-4 accent-[var(--color-brand-500)]"
+                            />
                             {o.text}
                           </label>
                         );
                       })}
                     </div>
                   )}
-                  {q.type === "fill" && <Input value={a.text ?? ""} maxLength={500} onChange={(e) => update(q.id, { text: e.target.value })} placeholder="اكتب الإجابة" aria-label={`إجابة السؤال ${i + 1}`} autoComplete="off" />}
+                  {q.type === "fill" && (
+                    <Input
+                      value={a.text ?? ""}
+                      maxLength={500}
+                      onChange={(e) => update(q.id, { text: e.target.value })}
+                      placeholder="اكتب الإجابة"
+                      aria-label={`إجابة السؤال ${i + 1}`}
+                      autoComplete="off"
+                    />
+                  )}
                   {q.type === "essay" && (
                     <>
-                      <Textarea value={a.text ?? ""} maxLength={5000} rows={6} onChange={(e) => update(q.id, { text: e.target.value })} placeholder="اكتب إجابتك" aria-label={`إجابة السؤال ${i + 1}`} />
+                      <Textarea
+                        value={a.text ?? ""}
+                        maxLength={5000}
+                        rows={6}
+                        onChange={(e) => update(q.id, { text: e.target.value })}
+                        placeholder="اكتب إجابتك"
+                        aria-label={`إجابة السؤال ${i + 1}`}
+                      />
                       <p className="mt-1 text-xs text-ink-faint">يصحح هذا السؤال أحد المصححين، وتظهر النتيجة النهائية بعد التصحيح.</p>
                     </>
                   )}
@@ -184,7 +208,14 @@ function Countdown({ deadline, onExpire }: { deadline: string; onExpire: () => v
   const m = Math.floor(left / 60000);
   const s = Math.floor((left % 60000) / 1000);
   return (
-    <span className={cn("flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold tabular-nums", left < 120_000 ? "bg-danger-100 text-danger" : "bg-sunken text-ink")} role="timer" aria-label="الوقت المتبقي">
+    <span
+      className={cn(
+        "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold tabular-nums",
+        left < 120_000 ? "bg-danger-100 text-danger" : "bg-sunken text-ink",
+      )}
+      role="timer"
+      aria-label="الوقت المتبقي"
+    >
       <Timer className="h-4 w-4" />
       <span dir="ltr">
         {m}:{String(s).padStart(2, "0")}

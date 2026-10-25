@@ -42,7 +42,17 @@ async function List() {
                 </div>
               </div>
             );
-            return <li key={n.id}>{n.href ? <Link href={n.href as "/"} className="block hover:bg-sunken/50">{body}</Link> : body}</li>;
+            return (
+              <li key={n.id}>
+                {n.href ? (
+                  <Link href={n.href as "/"} className="block hover:bg-sunken/50">
+                    {body}
+                  </Link>
+                ) : (
+                  body
+                )}
+              </li>
+            );
           })}
         </ul>
       )}

@@ -10,13 +10,20 @@ type Node = { id: number; title: string; status: "completed" | "current" | "lock
  */
 export function SanadChain({ nodes, linkable = true }: { nodes: Node[]; linkable?: boolean }) {
   if (!nodes.length) return null;
-  const currentIdx = Math.max(0, nodes.findIndex((n) => n.status === "current"));
+  const currentIdx = Math.max(
+    0,
+    nodes.findIndex((n) => n.status === "current"),
+  );
   const fill = nodes.length > 1 ? (currentIdx / (nodes.length - 1)) * 100 : 0;
   return (
     <nav aria-label="مراحل المنهج" className="-mx-4 overflow-x-auto px-4 pb-2">
       <ol className="relative grid items-start" style={{ gridTemplateColumns: `repeat(${nodes.length}, minmax(8.5rem, 1fr))` }}>
         {/* The thread runs from the center of the first bead to the center of the last, and the gold part reaches the current stage */}
-        <span aria-hidden="true" className="absolute top-[1.375rem] h-0.5 bg-line-strong" style={{ insetInlineStart: `calc(100% / ${nodes.length * 2})`, insetInlineEnd: `calc(100% / ${nodes.length * 2})` }} />
+        <span
+          aria-hidden="true"
+          className="absolute top-[1.375rem] h-0.5 bg-line-strong"
+          style={{ insetInlineStart: `calc(100% / ${nodes.length * 2})`, insetInlineEnd: `calc(100% / ${nodes.length * 2})` }}
+        />
         <span
           aria-hidden="true"
           className="absolute top-[1.375rem] h-0.5 bg-gold transition-[width] duration-700"

@@ -110,8 +110,7 @@ function finish(a: Acc): Tally {
 
 export const seriesTally = (se: CSeries, st: StudentState) => finish(accSeries(ZERO, se, st));
 export const subjectTally = (su: CSubject, st: StudentState) => finish(su.series.reduce((a, se) => accSeries(a, se, st), ZERO));
-export const stageTally = (stage: CStage, st: StudentState) =>
-  finish(stage.subjects.flatMap((su) => su.series).reduce((a, se) => accSeries(a, se, st), ZERO));
+export const stageTally = (stage: CStage, st: StudentState) => finish(stage.subjects.flatMap((su) => su.series).reduce((a, se) => accSeries(a, se, st), ZERO));
 
 export type StageStatus = "completed" | "current" | "locked";
 
@@ -129,11 +128,7 @@ export function stageStatuses(stages: readonly CStage[], currentStageId: number 
  * - if their stage is still published, it stays
  * - otherwise (the stage was hidden or archived): the first published stage they don't have a certificate for, and if they have all, the last stage
  */
-export function resolveCurrentStage(
-  stages: readonly CStage[],
-  currentStageId: number | null,
-  completedStageIds: ReadonlySet<number>,
-): number | null {
+export function resolveCurrentStage(stages: readonly CStage[], currentStageId: number | null, completedStageIds: ReadonlySet<number>): number | null {
   if (!stages.length) return null;
   if (currentStageId != null && stages.some((s) => s.id === currentStageId)) return currentStageId;
   const firstOpen = stages.find((s) => !completedStageIds.has(s.id));
@@ -180,7 +175,7 @@ export function locateTest(stages: readonly CStage[], testId: number) {
     for (const subject of stage.subjects)
       for (const series of subject.series) {
         const t = series.tests.find((x) => x.id === testId) ?? series.lessons.flatMap((l) => l.tests).find((x) => x.id === testId);
-        if (t) return { stage, subject, series, test: t, lesson: t.lessonId ? series.lessons.find((l) => l.id === t.lessonId) ?? null : null };
+        if (t) return { stage, subject, series, test: t, lesson: t.lessonId ? (series.lessons.find((l) => l.id === t.lessonId) ?? null) : null };
       }
   return null;
 }

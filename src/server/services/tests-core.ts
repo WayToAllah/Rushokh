@@ -155,7 +155,12 @@ export type Eligibility =
   | { ok: false; reason: "pending_review" | "max_attempts" | "cooldown" | "no_questions"; retryAt?: Date };
 
 /** Can the student start an attempt now? (an in-progress attempt is always resumed) */
-export function checkEligibility(settings: Pick<TestSettings, "maxAttempts" | "cooldownMinutes">, attempts: AttemptSummary[], questionCount: number, now = new Date()): Eligibility {
+export function checkEligibility(
+  settings: Pick<TestSettings, "maxAttempts" | "cooldownMinutes">,
+  attempts: AttemptSummary[],
+  questionCount: number,
+  now = new Date(),
+): Eligibility {
   if (questionCount === 0) return { ok: false, reason: "no_questions" };
   if (attempts.some((a) => a.status === "in_progress")) return { ok: true, resumeAttempt: true, attemptsLeft: null };
   if (attempts.some((a) => a.status === "pending_review")) return { ok: false, reason: "pending_review" };

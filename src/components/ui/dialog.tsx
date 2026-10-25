@@ -38,7 +38,11 @@ export function Dialog({
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
               <D.Title className="text-lg font-bold text-brand">{title}</D.Title>
-              {description ? <D.Description className="mt-1 text-sm text-ink-soft">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
+              {description ? (
+                <D.Description className="mt-1 text-sm text-ink-soft">{description}</D.Description>
+              ) : (
+                <D.Description className="sr-only">{title}</D.Description>
+              )}
             </div>
             <D.Close className="rounded-md p-1 text-ink-faint hover:bg-sunken hover:text-ink" aria-label="إغلاق">
               <X className="h-5 w-5" />

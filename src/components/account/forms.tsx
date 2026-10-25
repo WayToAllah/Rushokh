@@ -18,9 +18,17 @@ import {
 } from "@/server/actions/account";
 
 const err = (s: FormState, k: string) => (s && !s.ok ? s.fieldErrors?.[k] : undefined);
-const Result = ({ state }: { state: FormState }) => (state ? <FormAlert tone={state.ok ? "success" : "danger"}>{state.ok ? state.message : state.error}</FormAlert> : null);
+const Result = ({ state }: { state: FormState }) =>
+  state ? <FormAlert tone={state.ok ? "success" : "danger"}>{state.ok ? state.message : state.error}</FormAlert> : null;
 
-type Profile = { name: string; gender: "male" | "female" | null; phone: string | null; birthYear: number | null; city: string | null; emailNotifications: boolean | null };
+type Profile = {
+  name: string;
+  gender: "male" | "female" | null;
+  phone: string | null;
+  birthYear: number | null;
+  city: string | null;
+  emailNotifications: boolean | null;
+};
 
 export function ProfileForm({ profile }: { profile: Profile }) {
   const [state, action] = useActionState(updateProfileAction, null);
@@ -50,7 +58,11 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           <Input id="city" name="city" defaultValue={profile.city ?? ""} />
         </Field>
       </div>
-      <Checkbox name="emailNotifications" defaultChecked={profile.emailNotifications ?? true} label="أرسل لي بريدًا عند الرد على مشاركاتي وعند صدور نتائج الاختبارات" />
+      <Checkbox
+        name="emailNotifications"
+        defaultChecked={profile.emailNotifications ?? true}
+        label="أرسل لي بريدًا عند الرد على مشاركاتي وعند صدور نتائج الاختبارات"
+      />
       <SubmitButton pendingText="جارٍ الحفظ...">حفظ التغييرات</SubmitButton>
     </form>
   );
@@ -83,7 +95,10 @@ export function ChangeEmailForm({ current }: { current: string }) {
     <form action={action} className="space-y-4" noValidate>
       <Result state={state} />
       <p className="text-sm text-ink-soft">
-        بريدك الحالي: <bdi dir="ltr" className="font-semibold text-ink">{current}</bdi>
+        بريدك الحالي:{" "}
+        <bdi dir="ltr" className="font-semibold text-ink">
+          {current}
+        </bdi>
       </p>
       <Field label="البريد الجديد" htmlFor="new-email" error={err(state, "email")}>
         <Input id="new-email" name="email" type="email" dir="ltr" className="text-start" autoComplete="email" />

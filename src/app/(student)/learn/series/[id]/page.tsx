@@ -48,7 +48,7 @@ async function Series({ params }: Pick<PageProps<"/learn/series/[id]">, "params"
           <span className="shrink-0 text-sm font-semibold text-ink-soft">{d.tally.percent}%</span>
         </div>
         {playlist && (
-          <ButtonLink href={playlist.toString() as "/"} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm" className="mt-3 -ms-3">
+          <ButtonLink href={playlist.toString()} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm" className="mt-3 -ms-3">
             <ListVideo className="h-4 w-4" /> قائمة التشغيل كاملة
           </ButtonLink>
         )}
@@ -99,7 +99,7 @@ async function Series({ params }: Pick<PageProps<"/learn/series/[id]">, "params"
                       </div>
                     </div>
                     {href && (
-                      <ButtonLink href={href.toString() as "/"} target="_blank" rel="noopener noreferrer" variant="secondary" size="sm">
+                      <ButtonLink href={href.toString()} target="_blank" rel="noopener noreferrer" variant="secondary" size="sm">
                         فتح الكتاب
                       </ButtonLink>
                     )}

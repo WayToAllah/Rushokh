@@ -101,3 +101,8 @@ src/
 - `beta.rusuokh.com` للتجربة، ثم التحويل لـ `rusuokh.com` بعد الموافقة.
 - التحديث التلقائي بعد نجاح اختبارات GitHub فقط، مع نسخة احتياطية قبل كل تحديث ورجوع تلقائي لو الموقع لم يرد.
 - نسخ احتياطي يومي لقاعدة البيانات، ونسخة خارج السيرفر.
+
+## Notes for developers
+
+- In a `sql` subquery with a single table, Drizzle writes the column without its table name (`"id"`), so it resolves to the subquery's table instead of the outer one. Write the outer column explicitly with its table name: `"lessons"."id"`.
+- Dates inside a `sql` expression are passed as text with a type: `${date.toISOString()}::timestamptz`.

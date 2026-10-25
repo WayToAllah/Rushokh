@@ -148,7 +148,9 @@ export const stageCompletions = pgTable(
     revokedReason: text("revoked_reason"),
   },
   (t) => [
-    uniqueIndex("stage_completions_active_uq").on(t.userId, t.stageId).where(sql`${t.revokedAt} is null`),
+    uniqueIndex("stage_completions_active_uq")
+      .on(t.userId, t.stageId)
+      .where(sql`${t.revokedAt} is null`),
     uniqueIndex("stage_completions_legacy_uq").on(t.legacyNumber),
   ],
 );
