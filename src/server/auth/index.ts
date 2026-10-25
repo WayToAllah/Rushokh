@@ -48,6 +48,8 @@ export const auth = betterAuth({
   }),
 
   user: {
+    // Changing email: a confirmation link to the new email, and the change happens only after clicking it
+    changeEmail: { enabled: true },
     additionalFields: {
       role: { type: "string", input: false, defaultValue: "student", required: false },
       status: { type: "string", input: false, defaultValue: "active", required: false },
@@ -179,7 +181,7 @@ export const auth = betterAuth({
   },
 
   plugins: [
-    twoFactor({ issuer: "رسوخ", skipVerificationOnEnable: false }),
+    twoFactor({ issuer: "رسوخ", skipVerificationOnEnable: false, backupCodeOptions: { amount: 10, storeBackupCodes: "encrypted" } }),
     ...(env.TURNSTILE_SECRET_KEY
       ? [
           captcha({

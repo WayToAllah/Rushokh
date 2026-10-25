@@ -125,3 +125,12 @@
   }
   .data-table tbody tr:hover { background: color-mix(in srgb, var(--color-brand-50) 60%, transparent); }
 }
+
+/* Printing the certificate: the certificate alone, A4 landscape */
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  body { background: #fff !important; }
+  header, footer, nav, [data-sonner-toaster] { display: none !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  .certificate { max-width: none !important; width: 297mm !important; height: 210mm !important; aspect-ratio: auto !important; }
+}

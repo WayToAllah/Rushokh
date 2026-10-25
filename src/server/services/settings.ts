@@ -14,6 +14,8 @@ export const SETTING_DEFAULTS = {
   registrationOpen: true,
   /** Show the student's full name in discussions, or the first name only */
   discussionFullNames: false,
+  /** Academy contact email (appears on the privacy and terms pages) */
+  contactEmail: "",
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

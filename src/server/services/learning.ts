@@ -19,6 +19,7 @@ import {
   type StudentState,
 } from "./progress-core";
 import { getSetting } from "./settings";
+import { embedFor } from "@/lib/media";
 
 export type StudentContext = {
   stages: CStage[];
@@ -132,7 +133,10 @@ export async function setLessonCompleted(userId: string, lessonId: number, compl
     const threshold = await getSetting("lessonWatchThreshold");
     const [p] = await db.select().from(s.lessonProgress).where(and(eq(s.lessonProgress.userId, userId), eq(s.lessonProgress.lessonId, lessonId)));
     const duration = loc.lesson.durationSeconds;
-    if (threshold > 0 && duration && duration > 60 && (p?.watchedSeconds ?? 0) < duration * threshold) {
+    // The condition only applies to media whose watching we can measure (YouTube and direct video/audio files)
+    const kind = embedFor(loc.lesson.videoUrl)?.kind;
+    const trackable = kind === "youtube" || kind === "video" || kind === "audio";
+    if (trackable && threshold > 0 && duration && duration > 60 && (p?.watchedSeconds ?? 0) < duration * threshold) {
       const pct = Math.round(threshold * 100);
       throw new UserError(`شاهد ${pct}% من الدرس على الأقل داخل الموقع قبل أن تعلّمه مسموعًا.`);
     }

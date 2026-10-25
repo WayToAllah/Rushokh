@@ -12,6 +12,7 @@ import { accessibleLesson, getStudentContext } from "./learning";
 import { hitLimit } from "./limits";
 import { notify, wantsEmail } from "./notifications";
 import { getSetting } from "./settings";
+import { firstName } from "@/lib/names";
 
 export type CommentView = {
   id: number;
@@ -25,7 +26,6 @@ export type CommentView = {
   replies: CommentView[];
 };
 
-const firstName = (full: string) => full.trim().split(/\s+/)[0] ?? full;
 
 /** The lesson discussion: pinned first, then oldest to newest, and replies under each comment. Hidden ones don't appear */
 export async function lessonComments(lessonId: number, viewerId: string): Promise<CommentView[]> {
