@@ -1,6 +1,0 @@
-node_modules
-.env
-.git
-db/rasokh.db
-db/.jwt-secret
-backups
