@@ -11,7 +11,7 @@ mkdir -p "$DIR"; chmod 700 "$DIR"
 file="$DIR/daily-$(date +%Y-%m-%d).dump"
 runuser -u postgres -- pg_dump -Fc "$DB_NAME" > "$file.tmp" && mv "$file.tmp" "$file"
 # A backup is only useful if it can be read back: list its contents as a quick check
-runuser -u postgres -- pg_restore --list "$file" >/dev/null
+runuser -u postgres -- pg_restore --list < "$file" >/dev/null
 ls -1t "$DIR"/daily-*.dump | tail -n +15 | xargs -r rm -f
 [ -x /etc/rasokh/backup-hook.sh ] && /etc/rasokh/backup-hook.sh "$file"
 echo "✅ backup $file ($(du -h "$file" | cut -f1))"
