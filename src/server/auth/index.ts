@@ -5,6 +5,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
+import { legacySession } from "./legacy-session";
 import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -200,6 +201,7 @@ export const auth = betterAuth({
 
   plugins: [
     twoFactor({ issuer: "رسوخ", skipVerificationOnEnable: false, backupCodeOptions: { amount: 10, storeBackupCodes: "encrypted" } }),
+    legacySession(env.LEGACY_JWT_SECRET),
     // Must be last: lets server actions set the session cookie
     nextCookies(),
   ],
