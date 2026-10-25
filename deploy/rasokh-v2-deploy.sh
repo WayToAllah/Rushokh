@@ -108,6 +108,13 @@ systemctl restart "rasokh-v2@$INSTANCE"
 if healthy "$latest"; then
   echo "✅ $INSTANCE is now on $(short "$latest"): $(as_app git -C "$REPO" log -1 --format=%s "$latest")"
   echo "$latest ok" > "$STATE/last"
+  # Keep the server-side scripts and units in step with the release (copy then rename: a running script keeps its old file)
+  for f in deploy backup import-legacy; do
+    cp "$REPO/deploy/rasokh-v2-$f.sh" "/usr/local/bin/.rasokh-v2-$f.new" && chmod 755 "/usr/local/bin/.rasokh-v2-$f.new" \
+      && mv -f "/usr/local/bin/.rasokh-v2-$f.new" "/usr/local/bin/rasokh-v2-$f"
+  done
+  for u in "$REPO"/deploy/systemd/*; do cmp -s "$u" "/etc/systemd/system/$(basename "$u")" || { install -m 644 "$u" /etc/systemd/system/; reload=1; }; done
+  [ "${reload:-0}" = 1 ] && systemctl daemon-reload
   # Keep the newest releases (and never delete the current one)
   ls -1dt "$ROOT"/releases/*/ | tail -n +$((KEEP_RELEASES + 1)) | { grep -v "$latest" || true; } | xargs -r rm -rf
   exit 0
