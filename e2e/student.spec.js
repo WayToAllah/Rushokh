@@ -141,6 +141,8 @@ test.describe("صفحة الطالب", () => {
 
 test.describe("تقرير الطالب", () => {
   test("بيتعرض بالسلاسل وتحت كل سلسلة شريط نسبة", async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    if (process.env.REPORT_SHOT) await page.emulateMedia({ reducedMotion: "reduce" });
     const admin = await apiLogin(request, "admin@rasokh.test", "admin123");
     const headers = { Authorization: `Bearer ${admin}` };
     const tree = await request.get("/api/admin/content/tree", { headers });
@@ -171,9 +173,14 @@ test.describe("تقرير الطالب", () => {
     await page.locator(".crumbs a").first().click();
     await page.locator("#btnReport").click();
     const card = page.locator(".series-progress").filter({ has: page.getByText(seriesName, { exact: true }) });
-    await expect(card.locator(".sp-pct")).toHaveText("50%");
-    await expect(card.locator(".sp-bar .sp-fill")).toHaveAttribute("style", /width:\s*50%/);
+    const progress = card.getByRole("progressbar", { name: seriesName });
+    await expect(progress).toHaveAttribute("aria-valuenow", "50");
+    await expect(progress).toHaveCSS("height", "44px");
+    await expect(progress.locator(".sp-pct")).toHaveText("50%");
+    await expect(progress.locator(".sp-pct")).toBeVisible();
+    await expect(progress.locator(".sp-fill")).toHaveAttribute("style", /width:\s*50%/);
     await expect(card).toContainText("1 من 2 حلقة");
+    await expectNoHorizontalScroll(page);
     if (process.env.REPORT_SHOT) {
       await card.locator("summary").click();
       await page.screenshot({ path: process.env.REPORT_SHOT });
