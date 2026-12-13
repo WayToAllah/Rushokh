@@ -119,18 +119,42 @@ test.describe("صفحة الطالب", () => {
 
 test.describe("تقرير الطالب", () => {
   test("بيتعرض بالسلاسل وتحت كل سلسلة شريط نسبة", async ({ page, request }) => {
+    const admin = await apiLogin(request, "admin@rasokh.test", "admin123");
+    const headers = { Authorization: `Bearer ${admin}` };
+    const tree = await request.get("/api/admin/content/tree", { headers });
+    expect(tree.ok()).toBe(true);
+    const stage = (await tree.json()).find(s => s.name === "التمهيدية");
+
+    // سلسلة منفصلة عشان الاختبارات التانية ممكن تضيف أسئلة للحلقات التجريبية.
+    const seriesName = "سلسلة اختبار تقرير الطالب";
+    const created = await request.post("/api/admin/content/series", {
+      headers, data: { name: seriesName, stage_subject_id: stage.subjects[0].stage_subject_id },
+    });
+    expect(created.status()).toBe(201);
+    const { id: seriesId } = await created.json();
+    const addEpisode = async title => {
+      const response = await request.post("/api/admin/content/episodes", {
+        headers, data: { title, series_id: seriesId },
+      });
+      expect(response.status()).toBe(201);
+      return response.json();
+    };
+    const first = await addEpisode("الحلقة الأولى لتقرير الطالب");
+    await addEpisode("الحلقة الثانية لتقرير الطالب");
+
     await openAsNewStudent(page, request);
-    await page.locator(".item-row").first().locator(".item-title-link").click();
+    await page.goto(`/student.html#lesson/${first.id}`);
     await page.locator("#lessonListen").click();
     await expect(page.locator("#lessonListen")).toHaveText("✓ اتسمعت");
     await page.locator(".crumbs a").first().click();
     await page.locator("#btnReport").click();
-    const card = page.locator(".series-progress").first();
-    await expect(card.locator(".sp-name")).not.toBeEmpty();
-    await expect(card.locator(".sp-pct")).not.toHaveText("0%");
-    await expect(card.locator(".sp-bar .sp-fill")).toBeVisible();
+    const card = page.locator(".series-progress").filter({ has: page.getByText(seriesName, { exact: true }) });
+    await expect(card.locator(".sp-pct")).toHaveText("50%");
+    await expect(card.locator(".sp-bar .sp-fill")).toHaveAttribute("style", /width:\s*50%/);
     await expect(card).toContainText("1 من 2 حلقة");
-    if (process.env.REPORT_SHOT) { await page.waitForTimeout(1300); await page.locator(".series-progress details summary").first().click(); }
-    if (process.env.REPORT_SHOT) await page.screenshot({ path: process.env.REPORT_SHOT });
+    if (process.env.REPORT_SHOT) {
+      await card.locator("summary").click();
+      await page.screenshot({ path: process.env.REPORT_SHOT });
+    }
   });
 });

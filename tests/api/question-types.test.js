@@ -83,7 +83,7 @@ describe("الطالب", () => {
     assert.equal(types[q.tf].options.length, 2);
     assert.equal(types[q.fill].options, undefined);
     assert.equal(types[q.essay].type, "essay");
-    assert.doesNotMatch(JSON.stringify(r.data), /is_correct|answer_key|accepted|الشهادتان|سلك طريقًا/);
+    assert.doesNotMatch(JSON.stringify(r.data), /is_correct|answer_key|correct_answers|accepted|الشهادتان|سلك طريقًا/);
   });
 
   it("من غير مقالي: النتيجة بتطلع على طول، وأكمل بيقبل اختلاف التشكيل", async () => {
@@ -102,6 +102,37 @@ describe("الطالب", () => {
     const res = Object.fromEntries(r.data.results.map(x => [x.question_id, x.correct]));
     assert.equal(res[q.fill], true);
     assert.equal(res[q.essay], false);
+  });
+
+  it("بيشوف تصحيح الإجابات الخاطئة بعد التسليم في نتيجة محاولته", async () => {
+    const s = await app.newStudent();
+    const attempt = await app.call("POST", `/tests/${testId}/attempt`, { token: s.token, body: { answers: [
+      { question_id: q.mcq, option_id: wrong(q.mcq) },
+      { question_id: q.tf, option_id: wrong(q.tf) },
+      { question_id: q.fill, text: "الصلاة" },
+      { question_id: q.essay, text: "طلب العلم فريضة" },
+    ] } });
+    assert.equal(attempt.status, 200);
+
+    const res = await app.call("GET", `/tests/${testId}/result`, { token: s.token });
+    assert.equal(res.status, 200);
+    assert.equal(res.data.status, "pending");
+    const answers = Object.fromEntries(res.data.answers.map(a => [a.type, a.correct_answers]));
+    assert.deepEqual(answers, {
+      mcq: ["خمس"],
+      true_false: ["صح"],
+      fill: ["الشهادتان", "شهادة أن لا إله إلا الله"],
+      essay: [],
+    });
+
+    const other = await app.newStudent();
+    assert.equal((await app.call("GET", `/tests/${testId}/result`, { token: other.token })).status, 404);
+    const blank = await app.call("POST", `/tests/${testId}/attempt`, { token: other.token, body: { answers: [] } });
+    assert.equal(blank.status, 200);
+    const blankResult = await app.call("GET", `/tests/${testId}/result`, { token: other.token });
+    assert.equal(blankResult.status, 200);
+    assert.equal(blankResult.data.answers.length, Object.keys(q).length);
+    assert.ok(blankResult.data.answers.every(a => a.your_answer === null && a.correct_answers.length === 0));
   });
 
   it("بمقالي: قيد التصحيح، ومش بيتحسب نجاح لحد ما المشرف يصحح", async () => {
@@ -151,7 +182,8 @@ describe("الطالب", () => {
     const essay = result.answers.find(a => a.type === "essay");
     assert.equal(essay.points, 2);
     assert.equal(essay.feedback, "ممتاز");
-    assert.doesNotMatch(JSON.stringify(result), /الشهادتان/, "ما يكشفش الإجابة المقبولة في أكمل");
+    assert.deepEqual(essay.correct_answers, []);
+    assert.deepEqual(result.answers.find(a => a.type === "mcq").correct_answers, []);
   });
 
   it("الطالب ما يقدرش يفتح قائمة التصحيح ولا يصحح", async () => {

@@ -354,6 +354,7 @@
   .answer-review li{padding:10px 0; border-bottom:1px solid var(--line-soft); font-size:.88rem; line-height:1.8;}
   .answer-review .q{font-weight:600;}
   .answer-review .a{white-space:pre-wrap;}
+  .answer-review .solution{color:var(--teal-700); overflow-wrap:anywhere;}
   .answer-review .p{font-size:.8rem; font-weight:600;}
   .answer-review li.ok .p{color:var(--teal-700);}
   .answer-review li.no .p{color:var(--terracotta);}
@@ -1374,14 +1375,16 @@ async function showTestResult(test, result) {
     </p>
     ${marks ? `<div class="marks">${marks}</div>` : ""}
     <div style="text-align:center; margin-top:16px;">
+      <button class="tiny-btn outline" id="reviewTestBtn">مراجعة الإجابات</button>
       <button class="tiny-btn" id="closeTestBtn">إغلاق</button>
     </div>
   `;
+  body.querySelector("#reviewTestBtn").addEventListener("click", () => openTestResult(test.id));
   body.querySelector("#closeTestBtn").addEventListener("click", () => closeOverlay("testOverlay"));
   if (!(await afterProgress(result))) await refreshProgressQuietly();
 }
 
-// نتيجة آخر محاولة بالتفصيل: إجابتك ودرجة كل سؤال وملاحظة المصحح
+// نتيجة آخر محاولة بالتفصيل، مع تصحيح الإجابات الخاطئة
 async function openTestResult(testId) {
   const overlay = document.getElementById("testOverlay");
   const body = document.getElementById("testModalBody");
@@ -1407,6 +1410,7 @@ async function openTestResult(testId) {
         <li class="${a.correct === null ? "wait" : a.correct ? "ok" : (a.points > 0 ? "part" : "no")}">
           <div class="q">${esc(a.question)} <span class="q-type">${esc(QTYPE_LABEL[a.type] || "")}</span></div>
           <div class="a"><span class="muted">إجابتك:</span> ${a.your_answer ? esc(a.your_answer) : '<span class="muted">(فاضية)</span>'}</div>
+          ${a.correct === false && a.correct_answers?.length ? `<div class="a solution"><strong>${a.correct_answers.length > 1 ? "الإجابات المقبولة" : "الإجابة الصحيحة"}:</strong> ${esc(a.correct_answers.join(" أو "))}</div>` : ""}
           <div class="p">${a.correct === null ? "⏳ مستني التصحيح" : `${pts(a.points)} من ${a.max_points}`}</div>
           ${a.feedback ? `<div class="fb">💬 ${esc(a.feedback)}</div>` : ""}
         </li>`).join("")}

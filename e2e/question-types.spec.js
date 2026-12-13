@@ -60,15 +60,23 @@ test("اختبار بأنواع أسئلة مختلفة وتصحيح المقا�
   await cta.getByRole("button", { name: "بدء الاختبار" }).click();
   const form = page.locator("#testForm");
   await expect(form.locator(".q-block")).toHaveCount(3);
-  await form.locator(".q-block").nth(0).getByText("خطأ").click();
+  await form.locator(".q-block").nth(0).getByText("صح", { exact: true }).click();
   await form.locator(".fill-input").fill("الشَّهادتانِ");
   await form.locator(".essay-input").fill("طلب العلم فريضة على كل مسلم، ومن سلك طريقًا يلتمس فيه علمًا سهّل الله له به طريقًا إلى الجنة.");
   await form.getByRole("button", { name: "تسليم الإجابات" }).click();
 
   await expect(page.locator(".result-banner.wait")).toContainText("مستنية تصحيح المشرف");
-  await expect(page.locator(".marks .mark.ok")).toHaveCount(2);
+  await expect(page.locator(".marks .mark.ok")).toHaveCount(1);
+  await expect(page.locator(".marks .mark.no")).toHaveCount(1);
   await expect(page.locator(".marks .mark.wait")).toHaveCount(1);
+  const desktopViewport = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "مراجعة الإجابات" }).click();
+  const mobileSolution = page.locator(".answer-review .solution");
+  await expect(mobileSolution).toHaveText(["الإجابة الصحيحة: خطأ"]);
+  await expect(mobileSolution).toBeVisible();
   await page.locator("#closeTestBtn").click();
+  await page.setViewportSize(desktopViewport);
   await expect(cta).toContainText("قيد التصحيح");
 
   // ---------- المشرف بيصحح ----------
@@ -83,17 +91,19 @@ test("اختبار بأنواع أسئلة مختلفة وتصحيح المقا�
   await review.locator("[data-answer]").fill("1.5");
   await review.locator("[data-feedback]").fill("إجابة طيبة، كان ممكن تذكر الدليل كاملًا");
   await review.getByRole("button", { name: "حفظ التصحيح" }).click();
-  // 1 + 1 + 1.5 من 4 = 88%
-  await expect(page.locator("#reviewsList")).toContainText("اتصحح: 88% — ناجح");
+  // 0 + 1 + 1.5 من 4 = 63%
+  await expect(page.locator("#reviewsList")).toContainText("اتصحح: 63% — ناجح");
 
   // ---------- الطالب بيشوف درجته ----------
   await page.locator("#btnLogout").click();
   await page.getByRole("button", { name: "خروج", exact: true }).click();
   await loginViaUi(page, student.email, student.password);
-  await expect(cta).toContainText("✓ ناجح — آخر نتيجة: 88%");
+  await expect(cta).toContainText("✓ ناجح — آخر نتيجة: 63%");
   await cta.getByRole("button", { name: "📄 نتيجتي" }).click();
   const review2 = page.locator(".answer-review");
   await expect(review2).toContainText("1.5 من 2");
   await expect(review2).toContainText("إجابة طيبة");
+  await expect(review2.locator(".solution")).toHaveText(["الإجابة الصحيحة: خطأ"]);
+  await expect(review2).not.toContainText("الإجابة النموذجية");
   await expect(page.locator("#testModalBody")).not.toContainText("شهادة أن لا إله إلا الله");
 });
