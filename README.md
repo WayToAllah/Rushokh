@@ -101,7 +101,7 @@ rasokh-backend/
 | GET     | `/progress/certificate/:stageId`     | نسبة الإنجاز وبيانات الشهادة                 |
 | GET     | `/tests/:id`                         | أسئلة الاختبار بنوع ودرجة كل سؤال (بدون كشف الإجابة الصحيحة) |
 | POST    | `/tests/:id/attempt`                 | `{ answers:[{question_id, option_id} أو {question_id, text}] }` — بيرجّع `status: graded|pending` |
-| GET     | `/tests/:id/result`                  | آخر محاولة بالتفصيل: إجابتك ودرجة كل سؤال وملاحظة المصحح |
+| GET     | `/tests/:id/result`                  | آخر محاولة بالتفصيل: إجابتك ودرجتك وملاحظة المصحح، و`correct_answers` لإجابات الاختيار وصح وغلط وأكمل الخاطئة |
 
 | POST    | `/account/password`                  | الطالب يغيّر كلمة المرور: `{ current_password, new_password }` |
 
