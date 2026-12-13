@@ -1,5 +1,5 @@
 // صفحة الطالب: المنهج، تعليم الحلقات، الخروج، والأمان في عرض الأسماء
-const { test, expect, apiRegister, apiLogin, loginViaUi } = require("./helpers");
+const { test, expect, apiRegister, apiLogin, loginViaUi, expectNoHorizontalScroll } = require("./helpers");
 
 async function openAsNewStudent(page, request, name) {
   const s = await apiRegister(request, name);
@@ -15,7 +15,7 @@ test.describe("صفحة الطالب", () => {
     await expect(page.locator(".stage-banner")).toContainText("0 من 2 حلقة");
   });
 
-  test("الاستماع بيتعلّم من جوه الدرس بس، وبيظهر في المنهج بعد الرجوع والنسبة بتتحدّث", async ({ page, request }) => {
+  test("تسجيل سماع حلقة من صفحة الدرس بيحدّث المنهج والنسبة بعد الرجوع", async ({ page, request }) => {
     await openAsNewStudent(page, request);
     const firstRow = page.locator(".item-row").first();
     await expect(firstRow.getByRole("button")).toHaveCount(0); // مفيش زرار استماع برّه
@@ -30,6 +30,28 @@ test.describe("صفحة الطالب", () => {
     await page.locator(".crumbs a").first().click();
     await expect(firstRow.locator(".listen-badge")).toHaveText("✓ اتسمعت");
     await expect(page.locator(".stage-banner")).toContainText("1 من 2 حلقة");
+  });
+
+  test("الطالب يسجل سماع كل حلقات السلسلة مرة واحدة من الموبايل", async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openAsNewStudent(page, request);
+    const series = page.locator(".series-block").first();
+    const bulk = series.getByRole("button", { name: "سمعت السلسلة كاملة" });
+    await expect(bulk).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    await bulk.click();
+    const dialog = page.getByRole("alertdialog");
+    await dialog.getByRole("button", { name: "إلغاء" }).click();
+    await expect(series.locator(".series-items .listen-badge")).toHaveCount(0);
+
+    await bulk.click();
+    await dialog.getByRole("button", { name: "تسجيل الاستماع" }).click();
+    await expect(series.getByText("✓ اتسمعت السلسلة كاملة", { exact: true })).toBeVisible();
+    await expect(series.locator(".series-items .listen-badge")).toHaveCount(2);
+    await expect(series.locator(".page-input").first()).toHaveValue("0");
+    await page.reload();
+    await expect(series.getByText("✓ اتسمعت السلسلة كاملة", { exact: true })).toBeVisible();
   });
 
   test("البحث بيلاقي الدروس المفتوحة بس، ومسار الدرس بيفتح السلسلة، والسلسلة بتتفتح وتتقفل بالسهم", async ({ page, request }) => {

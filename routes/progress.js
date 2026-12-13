@@ -26,6 +26,36 @@ router.post("/episode", (req, res) => {
   res.json({ ok: true, advanced_to: sp.advanceIfComplete(req.user.id) });
 });
 
+// ---------- تسجيل سماع كل حلقات سلسلة ----------
+router.post("/series/:id/listened", (req, res) => {
+  const studentId = req.user.id;
+  const series = db.prepare(
+    `SELECT s.id, ss.stage_id FROM series s JOIN stage_subject ss ON ss.id = s.stage_subject_id WHERE s.id = ?`
+  ).get(req.params.id);
+  if (!series) return res.status(404).json({ error: "السلسلة غير موجودة." });
+  if (!sp.canAccessStage(studentId, series.stage_id)) {
+    return res.status(403).json({ error: "هذه السلسلة في مرحلة لم تُفتح لك بعد." });
+  }
+
+  let result;
+  db.exec("BEGIN");
+  try {
+    const { changes } = db.prepare(
+      `INSERT INTO student_episode_progress (student_id, episode_id, listened, updated_at)
+       SELECT ?, e.id, 1, datetime('now') FROM episodes e
+       LEFT JOIN student_episode_progress p ON p.episode_id = e.id AND p.student_id = ?
+       WHERE e.series_id = ? AND p.listened IS NOT 1
+       ON CONFLICT(student_id, episode_id) DO UPDATE SET listened = 1, updated_at = excluded.updated_at`
+    ).run(studentId, studentId, series.id);
+    result = { ok: true, updated_episodes: changes, advanced_to: changes ? sp.advanceIfComplete(studentId) : null };
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+  res.json(result);
+});
+
 // ---------- تحديث رقم الصفحة الحالية لكتاب ----------
 router.post("/book", (req, res) => {
   const { book_id, current_page } = req.body;

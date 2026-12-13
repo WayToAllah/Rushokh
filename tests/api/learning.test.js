@@ -65,10 +65,11 @@ describe("المراحل المقفولة", () => {
   it("الطالب مايقدرش يعلّم حلقة أو كتاب أو يفتح اختبار في مرحلة لسه ما وصلهاش (403)", async () => {
     const s = await app.newStudent();
     const first = app.stageByName("الأولى");
-    const ep = app.db.prepare(`SELECT e.id FROM episodes e JOIN series se ON se.id = e.series_id JOIN stage_subject ss ON ss.id = se.stage_subject_id WHERE ss.stage_id = ? LIMIT 1`).get(first.id);
+    const ep = app.db.prepare(`SELECT e.id, e.series_id FROM episodes e JOIN series se ON se.id = e.series_id JOIN stage_subject ss ON ss.id = se.stage_subject_id WHERE ss.stage_id = ? LIMIT 1`).get(first.id);
     const bk = app.db.prepare(`SELECT b.id FROM books b JOIN series se ON se.id = b.series_id JOIN stage_subject ss ON ss.id = se.stage_subject_id WHERE ss.stage_id = ? LIMIT 1`).get(first.id);
     const ts = app.db.prepare(`SELECT t.id FROM tests t JOIN series se ON se.id = t.series_id JOIN stage_subject ss ON ss.id = se.stage_subject_id WHERE ss.stage_id = ? LIMIT 1`).get(first.id);
     assert.equal((await app.call("POST", "/progress/episode", { token: s.token, body: { episode_id: ep.id, listened: true } })).status, 403);
+    assert.equal((await app.call("POST", `/progress/series/${ep.series_id}/listened`, { token: s.token })).status, 403);
     assert.equal((await app.call("POST", "/progress/book", { token: s.token, body: { book_id: bk.id, current_page: 3 } })).status, 403);
     assert.equal((await app.call("GET", `/tests/${ts.id}`, { token: s.token })).status, 403);
     assert.equal((await app.call("POST", `/tests/${ts.id}/attempt`, { token: s.token, body: { answers: [] } })).status, 403);
@@ -79,6 +80,7 @@ describe("المراحل المقفولة", () => {
     assert.equal((await app.call("POST", "/progress/episode", { token: s.token, body: { episode_id: 999999, listened: true } })).status, 404);
     assert.equal((await app.call("POST", "/progress/book", { token: s.token, body: { book_id: 999999, current_page: 1 } })).status, 404);
     assert.equal((await app.call("POST", "/progress/episode", { token: s.token, body: { episode_id: "abc" } })).status, 404);
+    assert.equal((await app.call("POST", "/progress/series/999999/listened", { token: s.token })).status, 404);
   });
 });
 
@@ -103,6 +105,32 @@ describe("التقدم", () => {
     assert.equal(await listened(), 0);
   });
 
+  it("سماع السلسلة بيحدّث حلقاتها للطالب الحالي وبيشتغل بأمان لو اتكرر", async () => {
+    const s = await app.newStudent();
+    const other = await app.newStudent();
+    const getSeries = async token => allItems(current((await app.call("GET", "/curriculum", { token })).data))[0];
+    const series = await getSeries(s.token);
+    const episodeId = series.episodes[0].id;
+    const listen = listened => app.call("POST", "/progress/episode", { token: s.token, body: { episode_id: episodeId, listened } });
+    const listenSeries = () => app.call("POST", `/progress/series/${series.id}/listened`, { token: s.token });
+
+    await listen(true);
+    const result = await listenSeries();
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.data, { ok: true, updated_episodes: series.episodes.length - 1, advanced_to: null });
+    const listened = app.db.prepare(`SELECT episode_id FROM student_episode_progress WHERE student_id = ? AND listened = 1`).all(s.id);
+    assert.deepEqual(new Set(listened.map(row => row.episode_id)), new Set(series.episodes.map(episode => episode.id)));
+    const after = await getSeries(s.token);
+    assert.deepEqual(after.books, series.books);
+    assert.deepEqual(after.tests, series.tests);
+    assert.ok((await getSeries(other.token)).episodes.every(episode => !episode.listened));
+    assert.equal((await listenSeries()).data.updated_episodes, 0);
+
+    await listen(false);
+    assert.equal((await listenSeries()).data.updated_episodes, 1);
+    assert.ok((await getSeries(s.token)).episodes.every(episode => episode.listened));
+  });
+
   it("تقرير الطالب بيفصل اللي خلّصه عن اللي لسه فيه", async () => {
     const s = await app.newStudent();
     const series = allItems(current((await app.call("GET", "/curriculum", { token: s.token })).data))[0];
@@ -124,7 +152,8 @@ describe("الانتقال بين المراحل والشهادة", () => {
   it("مابيعدّيش بالحلقات والكتب بس، لازم ينجح في الاختبار", async () => {
     const s = await app.newStudent();
     const series = allItems(current((await app.call("GET", "/curriculum", { token: s.token })).data))[0];
-    for (const e of series.episodes) await app.call("POST", "/progress/episode", { token: s.token, body: { episode_id: e.id, listened: true } });
+    const listened = await app.call("POST", `/progress/series/${series.id}/listened`, { token: s.token });
+    assert.equal(listened.data.advanced_to, null);
     const last = await app.call("POST", "/progress/book", { token: s.token, body: { book_id: series.books[0].id, current_page: series.books[0].total_pages } });
     assert.equal(last.data.advanced_to, null);
     const cert = (await app.call("GET", `/progress/certificate/${app.stageByName("التمهيدية").id}`, { token: s.token })).data;
