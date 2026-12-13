@@ -15,6 +15,7 @@ test("اختبار بأنواع أسئلة مختلفة وتصحيح المقا�
   await expect(page.locator("#msg-test")).toHaveClass(/ok/);
 
   const testValue = await page.locator("#questionTest option", { hasText: title }).getAttribute("value");
+  const card = page.locator(".test-card", { hasText: title });
   const editor = page.locator("#newQuestionEditor");
   const addQuestion = async (type, text, fill) => {
     await page.locator("#questionTest").selectOption(testValue);
@@ -23,6 +24,9 @@ test("اختبار بأنواع أسئلة مختلفة وتصحيح المقا�
     await fill();
     await page.locator("#formQuestion").getByRole("button", { name: "إضافة السؤال" }).click();
     await expect(page.locator("#msg-question")).toHaveText("تمت إضافة السؤال.");
+    // رسالة النجاح ممكن تكون من السؤال اللي فات. استنى ظهور السؤال الجديد ورجوع اختيار الاختبار.
+    await expect(card.locator(".tree-item-list li").filter({ hasText: text })).toHaveCount(1);
+    await expect(page.locator("#questionTest")).toHaveValue(testValue);
   };
 
   // الخانات المستخبية ما بتطلبش تتملا: سؤال صح وغلط من غير خيارات بيتضاف عادي
@@ -44,7 +48,6 @@ test("اختبار بأنواع أسئلة مختلفة وتصحيح المقا�
     await editor.locator('[data-q="model"]').fill("حديث من سلك طريقًا يلتمس فيه علمًا");
   });
 
-  const card = page.locator(".test-card", { hasText: title });
   await expect(card.locator(".qtype-pill")).toHaveText(["صح وغلط", "أكمل", "مقالي · 2 درجات"]);
   await expect(card).toContainText("الصحيح: خطأ");
   await expect(card).toContainText("المقبول: الشهادتان / شهادة أن لا إله إلا الله");
