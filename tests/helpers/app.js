@@ -10,6 +10,7 @@
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
+const registrationDetails = require("../fixtures/registration-details.json");
 
 let ipCounter = 0;
 // كل طلب بيجي من "جهاز" مختلف، عشان حدود الطلبات لكل جهاز ما تأثرش على الاختبار (إلا لو حددنا ip بنفسنا)
@@ -82,7 +83,9 @@ async function startApp({ smtp = false } = {}) {
   // طالب جديد برقم مميز. بيرجّع { id, email, token }
   async function newStudent(extra = {}) {
     const email = `student${Date.now()}_${++seq}@test.com`;
-    const r = await call("POST", "/auth/register", { body: { full_name: "طالب اختبار", email, password: "password123", ...extra } });
+    const r = await call("POST", "/auth/register", {
+      body: { ...registrationDetails, full_name: "طالب اختبار", email, password: "password123", ...extra },
+    });
     if (r.status !== 201) throw new Error(`register failed: ${r.status} ${JSON.stringify(r.data)}`);
     return { id: r.data.student && r.data.student.id, email, token: r.data.token };
   }

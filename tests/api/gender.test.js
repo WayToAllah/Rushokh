@@ -2,6 +2,7 @@
 const { describe, it, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { startApp } = require("../helpers/app");
+const registrationDetails = require("../fixtures/registration-details.json");
 
 let app;
 before(async () => { app = await startApp(); });
@@ -11,8 +12,11 @@ describe("النوع", () => {
   it("بيتحفظ مع التسجيل، وقيمة غلط بتترفض", async () => {
     const s = await app.newStudent({ gender: "female" });
     assert.equal(app.db.prepare(`SELECT gender FROM students WHERE id = ?`).get(s.id).gender, "female");
-    const bad = await app.call("POST", "/auth/register", { body: { full_name: "س", email: "g-bad@test.com", password: "password123", gender: "x" } });
+    const bad = await app.call("POST", "/auth/register", {
+      body: { ...registrationDetails, full_name: "س", email: "g-bad@test.com", password: "password123", gender: "x" },
+    });
     assert.equal(bad.status, 400);
+    assert.match(bad.data.error, /النوع/);
   });
 
   it("الحساب القديم من غير نوع: المنهج بيرجّع gender فاضي، والطالب يختاره مرة", async () => {

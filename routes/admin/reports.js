@@ -93,7 +93,7 @@ router.get("/students.xlsx", async (req, res, next) => {
       return res.status(503).json({ error: "مكتبة Excel لسه بتتسطّب، حاول تاني بعد دقيقة." });
     }
     const students = db.prepare(
-      `SELECT id, full_name, email, phone, age, gender, address, is_blocked, created_at FROM students ORDER BY full_name`
+      `SELECT id, full_name, email, phone, age, gender, address, governorate, is_blocked, created_at FROM students ORDER BY full_name`
     ).all();
     const stageIds = sp.orderedStageIds();
     const stageName = Object.fromEntries(db.prepare(`SELECT id, name FROM stages`).all().map(s => [s.id, s.name]));
@@ -120,6 +120,7 @@ router.get("/students.xlsx", async (req, res, next) => {
       { header: "كتب مكتملة", key: "bk", width: 12 },
       { header: "اختبارات ناجحة", key: "ts", width: 12 },
       { header: "المراحل المكتملة", key: "done", width: 26 },
+      { header: "المحافظة", key: "governorate", width: 18 },
     ];
 
     // ---------- الورقة 2: التقدم حسب المادة ----------
@@ -167,6 +168,7 @@ router.get("/students.xlsx", async (req, res, next) => {
         bk: prog ? `${prog.books_done} / ${prog.books_total}` : "",
         ts: prog ? `${prog.tests_passed} / ${prog.tests_total}` : "",
         done: completed.join("، "),
+        governorate: st.governorate || "",
       });
 
       // كل المواد في المراحل المفتوحة للطالب (الحالية واللي قبلها)

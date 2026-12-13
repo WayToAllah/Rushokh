@@ -9,6 +9,14 @@ test.describe("الموبايل", () => {
     await expectNoHorizontalScroll(page);
     await page.goto("/#register");
     await expect(page.locator("#registerCard")).toBeVisible();
+    const address = page.getByRole("textbox", { name: "العنوان", exact: true });
+    const governorate = page.getByRole("textbox", { name: "المحافظة", exact: true });
+    await expect(address).toBeVisible();
+    await expect(governorate).toBeVisible();
+    const addressBox = await address.boundingBox();
+    const governorateBox = await governorate.boundingBox();
+    expect(governorateBox.y).toBeCloseTo(addressBox.y);
+    expect(governorateBox.x + governorateBox.width).toBeLessThanOrEqual(addressBox.x);
     await expectNoHorizontalScroll(page);
   });
 

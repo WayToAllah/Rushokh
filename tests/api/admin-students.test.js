@@ -118,6 +118,7 @@ describe("التقارير", () => {
   });
 
   it("ملف الإكسل: ورقتين، وكل الطلاب موجودين", async () => {
+    const student = await app.newStudent({ governorate: "الإسكندرية" });
     const res = await app.call("GET", "/admin/reports/students.xlsx", { token: admin, raw: true });
     assert.equal(res.status, 200);
     assert.match(res.headers.get("content-type"), /spreadsheetml/);
@@ -126,7 +127,12 @@ describe("التقارير", () => {
     await wb.xlsx.load(Buffer.from(await res.arrayBuffer()));
     assert.equal(wb.worksheets.length, 2);
     const students = app.db.prepare(`SELECT COUNT(*) n FROM students`).get().n;
-    assert.equal(wb.worksheets[0].rowCount, students + 1, "صف لكل طالب + العناوين");
+    const summary = wb.worksheets[0];
+    assert.equal(summary.rowCount, students + 1, "صف لكل طالب + العناوين");
+    const provinceColumn = summary.getRow(1).values.indexOf("المحافظة");
+    const studentRow = summary.getRows(2, students).find(row => row.getCell(2).value === student.email);
+    assert.ok(provinceColumn > 0);
+    assert.equal(studentRow.getCell(provinceColumn).value, "الإسكندرية");
   });
 
   it("الإكسل للمشرف بس", async () => {

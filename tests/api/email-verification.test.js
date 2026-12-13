@@ -2,6 +2,7 @@
 const { describe, it, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { startApp } = require("../helpers/app");
+const registrationDetails = require("../fixtures/registration-details.json");
 
 let app, mail;
 before(async () => { app = await startApp({ smtp: true }); mail = app.mailbox; });
@@ -10,7 +11,9 @@ after(() => app.close());
 let n = 0;
 async function register(prefix = "v") {
   const email = `${prefix}${++n}@t.com`;
-  const r = await app.call("POST", "/auth/register", { body: { full_name: "زائر visit http://evil.example", email, password: "password123" } });
+  const r = await app.call("POST", "/auth/register", {
+    body: { ...registrationDetails, full_name: "زائر visit http://evil.example", email, password: "password123" },
+  });
   return { email, r };
 }
 const verify = (email, code) => app.call("POST", "/auth/verify-email", { body: { email, code } });
@@ -43,7 +46,7 @@ describe("التسجيل مع تأكيد البريد", () => {
   });
 
   it("لو الإيميل مااتبعتش، الحساب بيتلغي والبريد يقدر يسجّل تاني (502 مش 409)", async () => {
-    const body = { full_name: "x", email: "bounce1@t.com", password: "password123" };
+    const body = { ...registrationDetails, full_name: "x", email: "bounce1@t.com", password: "password123" };
     const first = await app.call("POST", "/auth/register", { body });
     const second = await app.call("POST", "/auth/register", { body });
     assert.equal(first.status, 502);

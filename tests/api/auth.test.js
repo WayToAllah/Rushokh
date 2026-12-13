@@ -3,22 +3,29 @@ const { describe, it, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const jwt = require("jsonwebtoken");
 const { startApp } = require("../helpers/app");
+const registrationDetails = require("../fixtures/registration-details.json");
 
 let app;
 before(async () => { app = await startApp(); });
 after(() => app.close());
+const register = (body, ip) => app.call("POST", "/auth/register", { body: { ...registrationDetails, ...body }, ip });
 
 describe("التسجيل", () => {
 
   it("طالب جديد بيتسجّل وياخد توكن ويبدأ في أول مرحلة", async () => {
-    const r = await app.call("POST", "/auth/register", {
-      body: { full_name: "  محمد  ", email: "New@Test.com", password: "password123", phone: "0100", age: 20, address: "القاهرة" },
+    const r = await register({
+      full_name: "  محمد  ", email: "New@Test.com", password: "password123",
+      phone: " 0100 ", age: 20, address: " حي المعادي ", governorate: " القاهرة ",
     });
     assert.equal(r.status, 201);
     assert.ok(r.data.token);
     assert.equal(r.data.student.email, "new@test.com", "البريد بيتحفظ بحروف صغيرة");
     const row = app.db.prepare(`SELECT * FROM students WHERE email = 'new@test.com'`).get();
     assert.equal(row.full_name, "محمد", "المسافات الزيادة بتتشال");
+    assert.equal(row.phone, "0100");
+    assert.equal(row.age, 20);
+    assert.equal(row.address, "حي المعادي");
+    assert.equal(row.governorate, "القاهرة");
     assert.equal(row.current_stage_id, app.stages()[0].id);
     assert.equal(row.email_verified, 1, "من غير إعدادات إيميل الحساب بيتعتبر متأكد");
     assert.notEqual(row.password_hash, "password123", "كلمة المرور متشفّرة");
@@ -33,30 +40,45 @@ describe("التسجيل", () => {
     ["اسم مسافات بس", { full_name: "   ", email: "a@t.com", password: "password123" }],
   ]) {
     it(`بيرفض التسجيل ${label} (400)`, async () => {
-      const r = await app.call("POST", "/auth/register", { body });
+      const r = await register(body);
       assert.equal(r.status, 400);
       assert.match(r.data.error, /\S/);
     });
   }
 
   it("بيرفض بريد متسجّل قبل كده حتى لو بحروف كبيرة (409)", async () => {
-    await app.call("POST", "/auth/register", { body: { full_name: "x", email: "dup@t.com", password: "password123" } });
-    const r = await app.call("POST", "/auth/register", { body: { full_name: "y", email: "DUP@t.com", password: "password123" } });
+    await register({ full_name: "x", email: "dup@t.com", password: "password123" });
+    const r = await register({ full_name: "y", email: "DUP@t.com", password: "password123" });
     assert.equal(r.status, 409);
   });
 
-  it("عمر خارج المعقول بيتحفظ فاضي بدل ما يرفض التسجيل", async () => {
-    const s = await app.newStudent({ age: 500 });
-    assert.equal(app.db.prepare(`SELECT age FROM students WHERE id = ?`).get(s.id).age, null);
+  it("الهاتف والعمر والعنوان والمحافظة لازم يكونوا موجودين", async () => {
+    const body = { full_name: "طالب جديد", email: "missing-details@t.com", password: "password123" };
+    for (const [field, label] of [["phone", /الهاتف/], ["age", /العمر/], ["address", /العنوان/], ["governorate", /المحافظة/]]) {
+      for (const value of [undefined, "  "]) {
+        const r = await register({ ...body, [field]: value });
+        assert.equal(r.status, 400);
+        assert.match(r.data.error, label);
+      }
+    }
+    assert.equal(app.db.prepare(`SELECT id FROM students WHERE email = ?`).get(body.email), undefined);
+  });
+
+  it("بيرفض العمر الكسري أو خارج النطاق", async () => {
+    for (const age of [4, 121, 20.5, "20 سنة"]) {
+      const r = await register({ full_name: "طالب جديد", email: "bad-age@t.com", password: "password123", age });
+      assert.equal(r.status, 400);
+      assert.match(r.data.error, /العمر/);
+    }
   });
 
   it("5 حسابات بس من نفس الجهاز في الساعة", async () => {
     const ip = "10.200.0.1";
     for (let i = 0; i < 5; i++) {
-      const r = await app.call("POST", "/auth/register", { ip, body: { full_name: "x", email: `limit${i}@t.com`, password: "password123" } });
+      const r = await register({ full_name: "x", email: `limit${i}@t.com`, password: "password123" }, ip);
       assert.equal(r.status, 201);
     }
-    const r = await app.call("POST", "/auth/register", { ip, body: { full_name: "x", email: "limit6@t.com", password: "password123" } });
+    const r = await register({ full_name: "x", email: "limit6@t.com", password: "password123" }, ip);
     assert.equal(r.status, 429);
   });
 });
@@ -73,7 +95,7 @@ describe("الدخول", () => {
   });
 
   it("بريد واحد ليه حساب مشرف وحساب طالب: كلمة المرور هي اللي بتحدد", async () => {
-    await app.call("POST", "/auth/register", { body: { full_name: "x", email: "admin@rasokh.test", password: "student-pass-1" } });
+    await register({ full_name: "x", email: "admin@rasokh.test", password: "student-pass-1" });
     const asStudent = await app.call("POST", "/auth/login", { body: { email: "admin@rasokh.test", password: "student-pass-1" } });
     const asAdmin = await app.call("POST", "/auth/login", { body: { email: "admin@rasokh.test", password: "admin123" } });
     assert.equal(asStudent.data.role, "student");

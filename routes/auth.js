@@ -44,8 +44,7 @@ function normEmail(v) {
 }
 
 function cleanText(v, max) {
-  if (v === undefined || v === null) return null;
-  const s = String(v).trim();
+  const s = typeof v === "string" ? v.trim() : "";
   return s ? s.slice(0, max) : null;
 }
 
@@ -89,8 +88,17 @@ async function register(req, res) {
     return res.status(400).json({ error: `كلمة المرور يجب أن تكون ${MIN_PASSWORD} أحرف على الأقل.` });
   }
 
-  let age = parseInt(req.body.age, 10);
-  if (isNaN(age) || age < 5 || age > 120) age = null;
+  const phone = cleanText(req.body.phone, 30);
+  const rawAge = req.body.age;
+  const age = typeof rawAge === "string" || typeof rawAge === "number" ? Number(rawAge) : NaN;
+  const address = cleanText(req.body.address, 200);
+  const governorate = cleanText(req.body.governorate, 100);
+  if (!phone) return res.status(400).json({ error: "رقم الهاتف مطلوب." });
+  if (!Number.isInteger(age) || age < 5 || age > 120) {
+    return res.status(400).json({ error: "العمر مطلوب، ويجب أن يكون رقمًا صحيحًا من 5 إلى 120 سنة." });
+  }
+  if (!address) return res.status(400).json({ error: "العنوان مطلوب." });
+  if (!governorate) return res.status(400).json({ error: "المحافظة مطلوبة." });
 
   // النوع: ذكر أو أنثى (صفحة التسجيل بتطلبه)
   const gender = req.body.gender === undefined || req.body.gender === null || req.body.gender === "" ? null : req.body.gender;
@@ -107,9 +115,9 @@ async function register(req, res) {
   const hash = bcrypt.hashSync(password, 10);
   const needsVerify = mailer.enabled();
   const info = db.prepare(
-    `INSERT INTO students (full_name, email, phone, age, gender, address, password_hash, current_stage_id, email_verified)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(full_name, email, cleanText(req.body.phone, 30), age, gender, cleanText(req.body.address, 200), hash,
+    `INSERT INTO students (full_name, email, phone, age, gender, address, governorate, password_hash, current_stage_id, email_verified)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(full_name, email, phone, age, gender, address, governorate, hash,
         first ? first.id : null, needsVerify ? 0 : 1);
 
   registrations.hit(ip);

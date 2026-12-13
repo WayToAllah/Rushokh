@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS students (
   -- النوع: male (ذكر) | female (أنثى). فاضي للحسابات القديمة لحد ما الطالب يختار
   gender          TEXT,
   address         TEXT,
+  governorate     TEXT,
   password_hash   TEXT NOT NULL,
   current_stage_id INTEGER,
   is_blocked      INTEGER NOT NULL DEFAULT 0,
