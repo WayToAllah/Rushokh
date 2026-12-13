@@ -124,11 +124,10 @@
   /* خانة إجبارية اتسابت فاضية أو مكتوبة غلط (بتظهر بعد ما الشخص يجرّب) */
   input:user-invalid, input.invalid{border-color:var(--terracotta);}
   .req{color:var(--terracotta); font-weight:700;}
-  .opt{font-size:.72rem; opacity:.75;}
   .req-note{font-size:.74rem; color:var(--ink-soft); margin:-12px 0 16px;}
   .code-input{text-align:center; font-size:1.4rem; letter-spacing:.5em; direction:ltr;}
   .row-2{display:flex; gap:12px;}
-  .row-2 > div{flex:1;}
+  .row-2 > div{flex:1; min-width:0;}
 
   .submit-btn{
     width:100%;
@@ -263,16 +262,24 @@
       </select>
       <div class="row-2">
         <div>
-          <label for="regPhone">رقم الهاتف <span class="opt">(اختياري)</span></label>
-          <input type="tel" id="regPhone" autocomplete="tel">
+          <label for="regPhone">رقم الهاتف <span class="req" aria-hidden="true">*</span></label>
+          <input type="tel" id="regPhone" autocomplete="tel" maxlength="30" required>
         </div>
         <div>
-          <label for="regAge">العمر <span class="opt">(اختياري)</span></label>
-          <input type="number" id="regAge" min="5" max="100">
+          <label for="regAge">العمر <span class="req" aria-hidden="true">*</span></label>
+          <input type="number" id="regAge" min="5" max="120" required>
         </div>
       </div>
-      <label for="regAddress">العنوان <span class="opt">(اختياري)</span></label>
-      <input type="text" id="regAddress">
+      <div class="row-2">
+        <div>
+          <label for="regAddress">العنوان <span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="regAddress" autocomplete="address-line1" maxlength="200" required>
+        </div>
+        <div>
+          <label for="regGovernorate">المحافظة <span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="regGovernorate" autocomplete="address-level1" maxlength="100" required>
+        </div>
+      </div>
       <label for="regPassword">كلمة المرور (8 أحرف على الأقل) <span class="req" aria-hidden="true">*</span></label>
       <input type="password" id="regPassword" required minlength="8" autocomplete="new-password">
       <button type="submit" class="submit-btn" id="registerBtn">تسجيل</button>
@@ -473,9 +480,10 @@ document.getElementById("registerForm").addEventListener("submit", async (e) => 
     full_name: document.getElementById("regName").value.trim(),
     email: document.getElementById("regEmail").value.trim(),
     phone: document.getElementById("regPhone").value.trim(),
-    age: document.getElementById("regAge").value ? parseInt(document.getElementById("regAge").value, 10) : null,
+    age: document.getElementById("regAge").valueAsNumber,
     gender: document.getElementById("regGender").value,
     address: document.getElementById("regAddress").value.trim(),
+    governorate: document.getElementById("regGovernorate").value.trim(),
     password: document.getElementById("regPassword").value,
   };
 

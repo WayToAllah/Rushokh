@@ -2,6 +2,7 @@
 const { describe, it, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { startApp } = require("../helpers/app");
+const registrationDetails = require("../fixtures/registration-details.json");
 
 let app, mail;
 before(async () => { app = await startApp({ smtp: true }); mail = app.mailbox; });
@@ -11,7 +12,7 @@ after(() => app.close());
 let n = 0;
 async function verifiedStudent() {
   const email = `reset${++n}@t.com`;
-  await app.call("POST", "/auth/register", { body: { full_name: "x", email, password: "old-password" } });
+  await app.call("POST", "/auth/register", { body: { ...registrationDetails, full_name: "x", email, password: "old-password" } });
   app.db.prepare(`UPDATE students SET email_verified = 1 WHERE email = ?`).run(email);
   await mail.waitFor(email); // كود التأكيد بتاع التسجيل
   return email;
@@ -116,14 +117,14 @@ describe("كلمة المرور الجديدة", () => {
 
   it("كود تأكيد البريد مايشتغلش كود لتغيير كلمة المرور", async () => {
     const email = `mix${++n}@t.com`;
-    await app.call("POST", "/auth/register", { body: { full_name: "x", email, password: "old-password" } });
+    await app.call("POST", "/auth/register", { body: { ...registrationDetails, full_name: "x", email, password: "old-password" } });
     await mail.waitFor(email);
     assert.equal((await reset(email, mail.lastCode(email))).status, 400);
   });
 
   it("طالب بريده ماتأكدش: تغيير كلمة المرور بالكود بيأكد بريده كمان", async () => {
     const email = `unverified${++n}@t.com`;
-    await app.call("POST", "/auth/register", { body: { full_name: "x", email, password: "old-password" } });
+    await app.call("POST", "/auth/register", { body: { ...registrationDetails, full_name: "x", email, password: "old-password" } });
     await mail.waitFor(email);
     await forgot(email);
     await mail.waitFor(email, 2);

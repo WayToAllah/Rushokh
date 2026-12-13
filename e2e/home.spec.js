@@ -1,5 +1,6 @@
 // الصفحة الرئيسية: الدخول، إنشاء حساب، رسايل الخانات، وزرار العين
-const { test, expect, uniqueEmail, loginViaUi } = require("./helpers");
+const { test, expect, uniqueEmail, fillRegistrationDetails, loginViaUi } = require("./helpers");
+const registrationDetails = require("../tests/fixtures/registration-details.json");
 
 test.describe("الصفحة الرئيسية", () => {
   test("بتفتح على خانة الدخول بس، وزرار إنشاء حساب بيبدّل للتسجيل وبيرجع", async ({ page }) => {
@@ -16,13 +17,11 @@ test.describe("الصفحة الرئيسية", () => {
     await expect(page.locator("#registerCard")).toBeVisible();
   });
 
-  test("الخانات الإجبارية عليها علامة، والاختيارية مكتوب جنبها (اختياري)", async ({ page }) => {
+  test("خانات التسجيل المطلوبة عليها علامة نجمة", async ({ page }) => {
     await page.goto("/#register");
-    for (const id of ["regName", "regEmail", "regGender", "regPassword"]) {
+    for (const id of ["regName", "regEmail", "regGender", "regPhone", "regAge", "regAddress", "regGovernorate", "regPassword"]) {
       await expect(page.locator(`label[for="${id}"] .req`)).toHaveText("*");
-    }
-    for (const id of ["regPhone", "regAge", "regAddress"]) {
-      await expect(page.locator(`label[for="${id}"] .opt`)).toHaveText("(اختياري)");
+      await expect(page.locator(`#${id}`)).toHaveAttribute("required", "");
     }
   });
 
@@ -54,8 +53,12 @@ test.describe("الصفحة الرئيسية", () => {
     await page.locator("#regEmail").fill(email);
     await page.locator("#regPassword").fill("password123");
     await page.getByRole("button", { name: "تسجيل", exact: true }).click();
-    await expect(page.locator("#registerError")).toContainText("النوع"); // النوع إجباري
+    const error = page.locator("#registerError");
+    for (const label of ["النوع", "رقم الهاتف", "العمر", "العنوان", "المحافظة"]) {
+      await expect(error).toContainText(label);
+    }
     await page.locator("#regGender").selectOption("male");
+    await fillRegistrationDetails(page);
     await page.getByRole("button", { name: "تسجيل", exact: true }).click();
     await expect(page).toHaveURL(/student\.html/);
     await expect(page.locator("#studentNameLbl")).toHaveText("عبد الله التجربة");
@@ -64,7 +67,9 @@ test.describe("الصفحة الرئيسية", () => {
 
   test("حساب قديم من غير نوع: بيتسأل مرة واحدة بعد الدخول", async ({ page, request }) => {
     const email = uniqueEmail("old");
-    const r = await request.post("/api/auth/register", { data: { full_name: "طالبة قديمة", email, password: "password123" } });
+    const r = await request.post("/api/auth/register", {
+      data: { ...registrationDetails, full_name: "طالبة قديمة", email, password: "password123" },
+    });
     expect(r.status()).toBe(201);
     await loginViaUi(page, email, "password123");
     await expect(page.locator("#genderOverlay")).toBeVisible();

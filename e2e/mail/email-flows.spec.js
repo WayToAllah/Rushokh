@@ -1,10 +1,13 @@
 // تأكيد البريد ونسيت كلمة المرور من الواجهة، مع سيرفر إيميل وهمي
-const { test, expect, uniqueEmail, mailboxCode } = require("../helpers");
+const { test, expect, uniqueEmail, fillRegistrationDetails, mailboxCode } = require("../helpers");
+const registrationDetails = require("../../tests/fixtures/registration-details.json");
 
 // طالب متأكد بريده، متعمل من الـ API
 async function verifiedStudent(request) {
   const email = uniqueEmail("mail");
-  const r = await request.post("/api/auth/register", { data: { full_name: "طالب إيميل", email, password: "old-password", gender: "female" } });
+  const r = await request.post("/api/auth/register", {
+    data: { ...registrationDetails, full_name: "طالب إيميل", email, password: "old-password", gender: "female" },
+  });
   expect((await r.json()).needs_verification).toBe(true);
   const code = await mailboxCode(email, "verify");
   expect((await request.post("/api/auth/verify-email", { data: { email, code } })).status()).toBe(200);
@@ -18,6 +21,7 @@ test.describe("تأكيد البريد", () => {
     await page.locator("#regName").fill("طالب جديد");
     await page.locator("#regEmail").fill(email);
     await page.locator("#regGender").selectOption("male");
+    await fillRegistrationDetails(page);
     await page.locator("#regPassword").fill("password123");
     await page.getByRole("button", { name: "تسجيل", exact: true }).click();
     await expect(page.locator("#verifyCard")).toBeVisible();

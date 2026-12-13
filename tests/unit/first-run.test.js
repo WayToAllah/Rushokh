@@ -99,12 +99,15 @@ describe("ترقية قاعدة بيانات قديمة", () => {
         id INTEGER PRIMARY KEY AUTOINCREMENT, full_name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, phone TEXT, age INTEGER,
         address TEXT, password_hash TEXT NOT NULL, current_stage_id INTEGER, is_blocked INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL DEFAULT (datetime('now')))`);
-      old.exec(`INSERT INTO students (full_name, email, password_hash) VALUES ('a', 'a@t.com', 'x'), ('b', 'b@t.com', 'y')`);
+      old.exec(`INSERT INTO students (full_name, email, password_hash, address)
+                VALUES ('a', 'a@t.com', 'x', 'عنوان قديم'), ('b', 'b@t.com', 'y', NULL)`);
       old.close();
       const { code, out } = run(["-e", "require('./db/database')"], file);
       assert.equal(code, 0, out);
       const db = open(file);
       assert.deepEqual(db.prepare(`SELECT email_verified FROM students ORDER BY id`).all().map(r => r.email_verified), [1, 1]);
+      const locations = db.prepare(`SELECT address, governorate FROM students ORDER BY id`).all();
+      assert.deepEqual(locations.map(r => [r.address, r.governorate]), [["عنوان قديم", null], [null, null]]);
       db.close();
     } finally { cleanup(); }
   });

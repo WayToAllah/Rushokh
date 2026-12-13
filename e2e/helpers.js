@@ -1,6 +1,7 @@
 // e2e/helpers.js — اختصارات مشتركة لاختبارات المتصفح
 const crypto = require("crypto");
 const base = require("@playwright/test");
+const registrationDetails = require("../tests/fixtures/registration-details.json");
 const { expect } = base;
 
 // الموقع بيحدّد عدد التسجيلات ومحاولات الدخول لكل جهاز، وكل الاختبارات جاية من نفس الجهاز.
@@ -26,9 +27,18 @@ const uniqueEmail = prefix => `${prefix}${Date.now()}_${++n}@e2e.test`;
 async function apiRegister(request, fullName = "طالب متصفح") {
   const email = uniqueEmail("student");
   const password = "password123";
-  const r = await request.post("/api/auth/register", { data: { full_name: fullName, email, password, gender: "male" } });
+  const r = await request.post("/api/auth/register", {
+    data: { ...registrationDetails, full_name: fullName, email, password, gender: "male" },
+  });
   expect(r.status()).toBe(201);
   return { email, password, token: (await r.json()).token };
+}
+
+async function fillRegistrationDetails(page) {
+  await page.locator("#regPhone").fill(registrationDetails.phone);
+  await page.locator("#regAge").fill(String(registrationDetails.age));
+  await page.locator("#regAddress").fill(registrationDetails.address);
+  await page.locator("#regGovernorate").fill(registrationDetails.governorate);
 }
 
 async function apiLogin(request, email, password) {
@@ -63,4 +73,4 @@ async function expectNoHorizontalScroll(page) {
   expect(overflow).toBeLessThanOrEqual(1);
 }
 
-module.exports = { test, expect, uniqueEmail, apiRegister, apiLogin, loginViaUi, mailboxCode, expectNoHorizontalScroll };
+module.exports = { test, expect, uniqueEmail, apiRegister, apiLogin, fillRegistrationDetails, loginViaUi, mailboxCode, expectNoHorizontalScroll };

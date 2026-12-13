@@ -2,6 +2,7 @@
 const { describe, it, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { startApp } = require("../helpers/app");
+const registrationDetails = require("../fixtures/registration-details.json");
 
 let app;
 before(async () => { app = await startApp(); });
@@ -170,7 +171,9 @@ describe("كلمات المرور مابتطلعش في أي رد", () => {
   });
 
   it("ولا في رد الدخول أو التسجيل", async () => {
-    const reg = await app.call("POST", "/auth/register", { body: { full_name: "x", email: "leak@t.com", password: "password123" } });
+    const reg = await app.call("POST", "/auth/register", {
+      body: { ...registrationDetails, full_name: "x", email: "leak@t.com", password: "password123" },
+    });
     const log = await app.call("POST", "/auth/login", { body: { email: "leak@t.com", password: "password123" } });
     assert.doesNotMatch(JSON.stringify(reg.data) + JSON.stringify(log.data), /password/);
   });

@@ -5,6 +5,7 @@
 // اختياري: BASE=http://localhost:4000 node scripts/smoke-test.js
 
 const BASE = (process.env.BASE || "http://localhost:4000") + "/api";
+const registrationDetails = require("../tests/fixtures/registration-details.json");
 let failures = 0;
 
 function check(name, cond, extra) {
@@ -60,7 +61,9 @@ async function call(method, path, { token, body, headers } = {}) {
   check("خانة الدخول الواحدة بتدخّل المشرف كمشرف", oneBox.status === 200 && oneBox.data.role === "admin", oneBox.data && oneBox.data.role);
 
   // ---------- طالب جديد يمشي في المراحل ----------
-  const reg = await call("POST", "/auth/register", { headers: ip(), body: { full_name: "<img src=x onerror=alert(1)>", email: `stu${uniq}@t.com`, password: "password123" } });
+  const reg = await call("POST", "/auth/register", {
+    headers: ip(), body: { ...registrationDetails, full_name: "<img src=x onerror=alert(1)>", email: `stu${uniq}@t.com`, password: "password123" },
+  });
   check("تسجيل طالب جديد", reg.status === 201, reg.status);
   const T = reg.data.token;
 
@@ -134,7 +137,9 @@ async function call(method, path, { token, body, headers } = {}) {
   // ---------- التعديل والترتيب ----------
   const H = { token: A };
   // طالب جديد، ونحطه في المرحلة الأولى (نقل لقدّام من غير تأكيد)
-  const reg2 = await call("POST", "/auth/register", { headers: ip(), body: { full_name: "طالب التعديل", email: `edit${uniq}@t.com`, password: "password123" } });
+  const reg2 = await call("POST", "/auth/register", {
+    headers: ip(), body: { ...registrationDetails, full_name: "طالب التعديل", email: `edit${uniq}@t.com`, password: "password123" },
+  });
   const T2 = reg2.data.token;
   let t2 = (await call("GET", "/admin/content/tree", H)).data;
   await call("PATCH", `/admin/students/${reg2.data.student.id}/stage`, { ...H, body: { stage_id: t2.find(s => s.name === "الأولى").id } });

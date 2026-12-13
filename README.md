@@ -80,7 +80,7 @@ rasokh-backend/
 ### المصادقة (عامة)
 | الطريقة | المسار                  | الوصف                          |
 |---------|--------------------------|----------------------------------|
-| POST    | `/auth/register`         | تسجيل طالب جديد                  |
+| POST    | `/auth/register`         | تسجيل طالب جديد. يلزم `full_name` و`email` و`password` و`phone` و`age` و`address` و`governorate` |
 | POST    | `/auth/login`            | دخول واحد للطالب والمشرف: الرد فيه `role` (`admin` أو `student`) |
 | POST    | `/auth/admin-login`      | دخول مشرف بس (للسكريبتات)         |
 | POST    | `/auth/verify-email`     | `{ email, code }`: تأكيد البريد بالكود، وبعده دخول على طول |
