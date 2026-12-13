@@ -455,6 +455,7 @@
   button.item-icon.link:hover{ background:var(--teal-900); }
   .series-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
   .series-head .series-title{ margin-bottom:0; }
+  .series-actions{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .series-play{
     background:transparent; border:1px solid var(--teal-700); color:var(--teal-700);
     padding:6px 12px; border-radius:999px; font-size:.78rem; font-weight:600; text-decoration:none; cursor:pointer;
@@ -575,6 +576,7 @@
     .sanad-chain{flex-wrap:wrap; gap:10px;}
     .thread{display:none;}
     .subject-titles h2{font-size:1rem;}
+    .series-actions{flex-basis:100%;}
     .item-row{flex-wrap:wrap;}
   }
 </style>
@@ -1150,6 +1152,10 @@ function renderCurriculum() {
           ? `<button class="series-play" data-view="${esc(seriesHref)}" data-title="${esc(series.name)}">▶️ تشغيل السلسلة كاملة</button>`
           : `<a class="series-play" href="${esc(seriesHref)}" target="_blank" rel="noopener noreferrer">▶️ تشغيل السلسلة كاملة</a>`;
       const epDone = series.episodes.filter(e => e.done).length;
+      const listenAction = series.episodes.length === 0 ? ""
+        : series.episodes.every(e => e.listened)
+          ? '<span class="listen-badge">✓ اتسمعت السلسلة كاملة</span>'
+          : '<button type="button" class="tiny-btn outline" data-listen-series>سمعت السلسلة كاملة</button>';
       block.innerHTML = `
         <div class="series-head">
           <button type="button" class="series-toggle" aria-expanded="${openSeries.has(seriesKey)}">
@@ -1157,7 +1163,7 @@ function renderCurriculum() {
             <span class="series-count">${epDone} من ${series.episodes.length} حلقة</span>
             <span class="chevron" aria-hidden="true">▾</span>
           </button>
-          ${seriesBtn}
+          ${seriesBtn || listenAction ? `<div class="series-actions">${seriesBtn}${listenAction}</div>` : ""}
         </div>
         <div class="series-items"></div>`;
       const items = block.querySelector(".series-items");
@@ -1166,6 +1172,8 @@ function renderCurriculum() {
         e.currentTarget.setAttribute("aria-expanded", String(open));
         if (open) openSeries.add(seriesKey); else openSeries.delete(seriesKey);
       });
+      const listenButton = block.querySelector("[data-listen-series]");
+      listenButton?.addEventListener("click", () => markSeriesListened(series, listenButton));
 
       series.episodes.forEach(ep => {
         const row = document.createElement("div");
@@ -1182,7 +1190,7 @@ function renderCurriculum() {
         row.innerHTML = `
           <a class="item-icon link" href="${lessonHref}" title="افتح الدرس" aria-label="افتح الدرس: ${esc(ep.title)}">▶️</a>
           <div class="item-title"><a class="item-title-link" href="${lessonHref}">${esc(ep.title)}</a><span class="meta">${meta}</span></div>
-          ${ep.listened ? `<span class="listen-badge" title="علّمتها مسموعة من صفحة الدرس">✓ اتسمعت</span>` : ""}
+          ${ep.listened ? `<span class="listen-badge">✓ اتسمعت</span>` : ""}
         `;
         items.appendChild(row);
       });
@@ -1216,6 +1224,25 @@ function renderCurriculum() {
     bindViewers(card);
     root.appendChild(card);
   });
+}
+
+async function markSeriesListened(series, button) {
+  button.disabled = true;
+  try {
+    const confirmed = await RasokhDialog.confirm(`هيتسجّل سماع كل حلقات «${series.name}».`, {
+      title: "سمعت السلسلة كاملة", okText: "تسجيل الاستماع",
+    });
+    if (!confirmed) return;
+    const result = await apiFetch(`/progress/series/${series.id}/listened`, { method: "POST" });
+    if (!(await afterProgress(result))) {
+      await refreshProgressQuietly();
+      toast("✓ تم تسجيل سماع كل حلقات السلسلة");
+    }
+  } catch (err) {
+    if (!handleAuthError(err)) toast(err.message);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 // كارت الاختبار (في المنهج وفي صفحة الدرس)

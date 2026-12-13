@@ -96,6 +96,7 @@ rasokh-backend/
 |---------|--------------------------------------|---------------------------------------------|
 | GET     | `/curriculum`                        | المنهج الكامل بحالة كل مرحلة (مكتملة/حالية/مقفلة) |
 | POST    | `/progress/episode`                  | `{ episode_id, listened }`                    |
+| POST    | `/progress/series/:id/listened`      | تسجيل سماع كل حلقات السلسلة للطالب الحالي    |
 | POST    | `/progress/book`                     | `{ book_id, current_page }`                   |
 | GET     | `/progress/me/report`                | تقرير الطالب: `completed` / `in_progress`     |
 | GET     | `/progress/certificate/:stageId`     | نسبة الإنجاز وبيانات الشهادة                 |
