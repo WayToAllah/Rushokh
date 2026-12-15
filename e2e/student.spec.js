@@ -11,6 +11,7 @@ async function openAsNewStudent(page, request, name) {
 test.describe("صفحة الطالب", () => {
   test("الطالب الجديد في التمهيدية، والمراحل الجاية مقفولة", async ({ page, request }) => {
     await openAsNewStudent(page, request);
+    await expect(page.locator("#sanadChain .label").first()).toHaveText("التمهيدية");
     await expect(page.locator(".stage-banner")).toContainText("التمهيدية");
     await expect(page.locator(".stage-banner")).toContainText("0 من 2 حلقة");
   });
@@ -18,7 +19,8 @@ test.describe("صفحة الطالب", () => {
   test("تسجيل سماع حلقة من صفحة الدرس بيحدّث المنهج والنسبة بعد الرجوع", async ({ page, request }) => {
     await openAsNewStudent(page, request);
     const firstRow = page.locator(".item-row").first();
-    await expect(firstRow.getByRole("button")).toHaveCount(0); // مفيش زرار استماع برّه
+    await expect(firstRow.getByRole("button", { name: "مشاركة الدرس:" })).toBeVisible();
+    await expect(firstRow.getByRole("button", { name: /مسموعة|اتسمعت/ })).toHaveCount(0);
     await expect(firstRow.locator(".listen-badge")).toHaveCount(0);
     await firstRow.locator(".item-title-link").click();
     const btn = page.locator("#lessonListen");
@@ -101,8 +103,62 @@ test.describe("صفحة الطالب", () => {
 
     const bookRow = () => page.locator(".item-row", { hasText: book.title });
     await bookRow().locator("input").fill("7");
-    await bookRow().locator(".tiny-btn").click();
+    await bookRow().getByRole("button", { name: "تحديث" }).click();
     await expect(bookRow()).toContainText("صفحة 7 من");
+
+    await page.goto(`/student.html#book/${book.id}`);
+    await page.locator("#bookRoot").getByRole("button", { name: "فتح ملف الكتاب" }).click();
+    await expect(page.locator("#viewerTitle")).toHaveText(book.title);
+    await expect(page.locator("#viewerFrame iframe")).toHaveAttribute("src", /drive\.google\.com\/file\/d\/abcdefgh123\/preview/);
+  });
+
+  test("روابط مشاركة الدرس والكتاب ترجع للمحتوى نفسه بعد الدخول", async ({ page, browser, request }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { value: undefined });
+      Object.defineProperty(navigator, "clipboard", { value: {
+        writeText: async url => { window.copiedShareUrl = url; },
+      } });
+    });
+    const student = await openAsNewStudent(page, request);
+    const recipient = await apiRegister(request);
+    const headers = { Authorization: `Bearer ${student.token}` };
+    const curriculum = await (await request.get("/api/curriculum", { headers })).json();
+    const series = curriculum.stages[0].subjects[0].series[0];
+
+    for (const [kind, label, item] of [["lesson", "الدرس", series.episodes[0]], ["book", "الكتاب", series.books[0]]]) {
+      await page.getByRole("button", { name: `مشاركة ${label}: ${item.title}`, exact: true }).click();
+      const url = await page.evaluate(() => window.copiedShareUrl);
+      expect(url).toBe(new URL(`/student.html#${kind}/${item.id}`, page.url()).href);
+      await expect(page.locator("#toast")).toContainText("اتنسخ رابط المشاركة");
+
+      const guest = await browser.newPage();
+      try {
+        await guest.goto(url);
+        await expect(guest.locator("#contentLoginNotice")).toHaveText(`محتاج تسجّل الدخول عشان تفتح ${label}.`);
+        await expect(guest.locator(`#${kind}Root`)).toBeEmpty();
+        if (kind === "book") {
+          await guest.getByRole("link", { name: "أنشئ حساب جديد" }).click();
+          await guest.getByRole("link", { name: "تسجيل الدخول", exact: true }).click();
+          await expect(guest.locator("#contentLoginNotice")).toBeVisible();
+        }
+        await guest.locator("#loginEmail").fill(recipient.email);
+        await guest.locator("#loginPassword").fill(recipient.password);
+        await guest.getByRole("button", { name: "دخول", exact: true }).click();
+        await expect(guest.locator(`#${kind}Root h1`)).toHaveText(item.title);
+        await expect(guest).toHaveURL(url);
+        await guest.reload();
+        await expect(guest.locator(`#${kind}Root h1`)).toHaveText(item.title);
+      } finally {
+        await guest.close();
+      }
+    }
+
+    const admin = await apiLogin(request, "admin@rasokh.test", "admin123");
+    const tree = await (await request.get("/api/admin/content/tree", { headers: { Authorization: `Bearer ${admin}` } })).json();
+    const lockedBook = tree[1].subjects.flatMap(subject => subject.series).flatMap(series => series.books)[0];
+    await page.goto(`/student.html#book/${lockedBook.id}`);
+    await expect(page.locator("#bookRoot")).toContainText("مرحلة لم تُفتح لك بعد");
+    await expect(page.locator("#bookRoot")).not.toContainText(lockedBook.title);
   });
 
   test("شاشة الدخول في صفحة الطالب فيها رابط نسيت كلمة المرور، وبترفض الخانات الفاضية برسالة الموقع", async ({ page }) => {

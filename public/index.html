@@ -229,6 +229,7 @@
   <div class="card" id="loginCard">
     <h2>تسجيل الدخول</h2>
     <p class="subtitle">ادخل ببريدك الإلكتروني وكلمة المرور</p>
+    <p class="subtitle" id="contentLoginNotice" hidden>محتاج تسجّل الدخول عشان تفتح <span></span>.</p>
     <div class="error-box" id="loginError"></div>
     <form id="loginForm" novalidate>
       <label for="loginEmail">البريد الإلكتروني</label>
@@ -342,6 +343,13 @@
 <script src="forms.js"></script>
 <script>
 const API_BASE = "/api"; // نسبي: يعمل محليًا وبعد النشر بدون تعديل
+const requestedContent = new URLSearchParams(location.search).get("content");
+const contentMatch = /^(lesson|book)\/([1-9]\d*)$/.exec(requestedContent || "");
+if (contentMatch) {
+  const notice = document.getElementById("contentLoginNotice");
+  notice.querySelector("span").textContent = contentMatch[1] === "book" ? "الكتاب" : "الدرس";
+  notice.hidden = false;
+}
 
 async function apiFetch(path, options = {}) {
   const res = await fetch(API_BASE + path, {
@@ -436,7 +444,8 @@ function askForCode(email, note) {
 /* ======================= تسجيل الدخول (طالب أو مشرف) ======================= */
 // السيرفر بيحدد نوع الحساب، والصفحة بتوجّه كل واحد لصفحته
 function goHome(role) {
-  window.location.href = role === "admin" ? "admin.html" : "student.html";
+  const contentHash = contentMatch ? `#${contentMatch[0]}` : "";
+  window.location.href = role === "admin" ? "admin.html" : `student.html${contentHash}`;
 }
 
 document.getElementById("loginForm").addEventListener("submit", async (e) => {
@@ -504,7 +513,7 @@ document.getElementById("registerForm").addEventListener("submit", async (e) => 
     localStorage.setItem("rasokh_role", "student");
     successBox.textContent = "تم إنشاء الحساب بنجاح، جارٍ تحويلك إلى صفحتك...";
     successBox.style.display = "block";
-    setTimeout(() => { window.location.href = "student.html"; }, 900);
+    setTimeout(() => goHome("student"), 900);
   } catch (err) {
     errorBox.textContent = err.message;
     errorBox.style.display = "block";

@@ -242,7 +242,7 @@
     display:flex;align-items:center;justify-content:center;
     font-size:1rem; flex-shrink:0;
   }
-  .item-title{flex:1; font-size:.9rem;}
+  .item-title{flex:1; min-width:0; overflow-wrap:anywhere; font-size:.9rem;}
   .item-title .meta{display:block; font-size:.72rem; color:var(--ink-soft); margin-top:2px;}
   .tiny-btn{
     background:var(--teal-700);
@@ -537,6 +537,8 @@
   .attach-list{ display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; padding-top:14px; border-top:1px solid var(--line-soft); }
   .attach{ display:inline-flex; align-items:center; gap:6px; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:.82rem; color:var(--teal-900); text-decoration:none; }
   .attach:hover{ border-color:var(--teal-700); }
+  .attachment-actions{ display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .book-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .lesson-panel .test-cta:first-child{ margin-top:0; }
   .note-area, .comment-input{ width:100%; padding:12px; border:1px solid var(--line); border-radius:10px; font-family:inherit; font-size:.92rem; line-height:1.9; resize:vertical; background:#fff; }
   .note-area{ min-height:220px; }
@@ -614,6 +616,7 @@
 
 <!-- صفحة الدرس: بتظهر لما الرابط يبقى #lesson/رقم -->
 <main class="lesson" id="lessonRoot" hidden></main>
+<main class="lesson" id="bookRoot" hidden></main>
 
 <button class="fab-cert" id="btnCertificate">🏆 شهادة المرحلة</button>
 
@@ -646,6 +649,7 @@
 <div class="overlay" id="loginOverlay">
   <div class="modal" style="max-width:380px;">
     <h2>تسجيل الدخول</h2>
+    <p id="contentLoginNotice" role="status" hidden>محتاج تسجّل الدخول عشان تفتح <span></span>.</p>
     <div id="loginError" style="color:var(--terracotta); font-size:.85rem; margin-bottom:10px; display:none;"></div>
     <form id="loginForm">
       <label for="loginEmail" style="font-size:.8rem; color:var(--ink-soft);">البريد الإلكتروني</label><br>
@@ -863,12 +867,58 @@ function toast(msg) {
   toast._t = setTimeout(() => t.classList.remove("show"), 5000);
 }
 
+function shareButton(kind, id, title) {
+  const label = kind === "lesson" ? "مشاركة الدرس" : "مشاركة الكتاب";
+  return `<button type="button" class="tiny-btn outline" data-share="${kind}/${id}" data-share-title="${esc(title)}"
+    aria-label="${label}: ${esc(title)}">مشاركة</button>`;
+}
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("button[data-share]");
+  if (!button) return;
+  const url = new URL(`student.html#${button.dataset.share}`, location.href).href;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: button.dataset.shareTitle, url });
+      return;
+    } catch (err) {
+      if (err.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("اتنسخ رابط المشاركة.");
+  } catch {
+    window.prompt("انسخ رابط المشاركة", url);
+  }
+});
+
 /* ======================= تسجيل الدخول ======================= */
+function sharedContentFromHash() {
+  const match = /^#(lesson|book)\/([1-9]\d*)$/.exec(location.hash);
+  return match ? { kind: match[1], id: Number(match[2]) } : null;
+}
+
+function updateContentLoginNotice() {
+  const content = sharedContentFromHash();
+  const notice = document.getElementById("contentLoginNotice");
+  notice.hidden = !content;
+  notice.querySelector("span").textContent = content?.kind === "book" ? "الكتاب" : "الدرس";
+  const query = content ? `?content=${content.kind}/${content.id}` : "";
+  document.querySelector('#loginOverlay a[href$="#forgot"]').href = `index.html${query}#forgot`;
+  document.querySelector('#loginOverlay a[href$="#register"]').href = `index.html${query}#register`;
+  return query;
+}
+
 function showLogin(message) {
+  curriculumData = null;
   document.getElementById("curriculumRoot").innerHTML = "";
   lesson = null;
   document.getElementById("lessonRoot").innerHTML = "";
+  document.getElementById("bookRoot").innerHTML = "";
   document.getElementById("sanadChain").innerHTML = "";
+  closeViewer();
+  updateContentLoginNotice();
   const box = document.getElementById("loginError");
   if (message) { box.textContent = message; box.style.display = "block"; }
   else box.style.display = "none";
@@ -910,7 +960,7 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
     // البريد لسه ما اتأكدش: شاشة الكود في الصفحة الرئيسية
     if (err.data && err.data.needs_verification) {
       try { sessionStorage.setItem("rasokh_pending_email", err.data.email); } catch (e) {}
-      window.location.href = "index.html#verify";
+      window.location.href = `index.html${updateContentLoginNotice()}#verify`;
       return;
     }
     errorBox.textContent = err.message;
@@ -1047,11 +1097,11 @@ function openFirstSubjectIfNone() {
 function renderSearch() {
   const q = document.getElementById("curSearch").value.trim();
   const box = document.getElementById("searchResults");
-  const inLesson = currentView === "lesson";
-  if (!q || !curriculumData || inLesson) {
+  const inContent = currentView !== "curriculum";
+  if (!q || !curriculumData || inContent) {
     box.hidden = true;
     box.innerHTML = "";
-    document.getElementById("curriculumRoot").hidden = inLesson;
+    document.getElementById("curriculumRoot").hidden = inContent;
     return;
   }
   const found = [];
@@ -1065,7 +1115,7 @@ function renderSearch() {
         if (RasokhSearch.matches(t.title, q)) found.push({ icon: t.passed ? "✅" : "📝", title: t.title, path: `${path} / ${se.name} / ${e.title}`, href: `#lesson/${e.id}`, kind: "أسئلة درس" });
       });
     });
-    se.books.forEach(b => { if (RasokhSearch.matches(b.title, q)) found.push({ icon: "📖", title: b.title, path: `${path} / ${se.name}`, href: place, kind: "كتاب" }); });
+    se.books.forEach(b => { if (RasokhSearch.matches(b.title, q)) found.push({ icon: "📖", title: b.title, path: `${path} / ${se.name}`, href: `#book/${b.id}`, kind: "كتاب" }); });
     se.tests.forEach(t => { if (RasokhSearch.matches(t.title, q)) found.push({ icon: t.passed ? "✅" : "📝", title: t.title, path: `${path} / ${se.name}`, href: place, kind: "اختبار" }); });
   })));
   document.getElementById("curriculumRoot").hidden = true;
@@ -1199,6 +1249,7 @@ function renderCurriculum() {
           <a class="item-icon link" href="${lessonHref}" title="افتح الدرس" aria-label="افتح الدرس: ${esc(ep.title)}">▶️</a>
           <div class="item-title"><a class="item-title-link" href="${lessonHref}">${esc(ep.title)}</a><span class="meta">${meta}</span></div>
           ${ep.listened ? `<span class="listen-badge">✓ اتسمعت</span>` : ""}
+          ${shareButton("lesson", ep.id, ep.title)}
         `;
         items.appendChild(row);
       });
@@ -1214,9 +1265,10 @@ function renderCurriculum() {
             <div class="book-progress-bar"><div class="book-progress-fill" style="width:${bookPct}%"></div></div>
           </div>
           <input type="number" class="page-input" min="0" max="${book.total_pages}" value="${book.current_page}" aria-label="رقم الصفحة الحالية">
-          <button class="tiny-btn outline">تحديث</button>
+          <button class="tiny-btn outline" data-update-page>تحديث</button>
+          ${shareButton("book", book.id, book.title)}
         `;
-        row.querySelector(".tiny-btn").addEventListener("click", () => {
+        row.querySelector("[data-update-page]").addEventListener("click", () => {
           updateBookPage(book, row.querySelector("input").value);
         });
         items.appendChild(row);
@@ -1632,8 +1684,8 @@ const LESSON_TABS = [
 ];
 
 function lessonIdFromHash() {
-  const m = location.hash.match(/^#lesson\/(\d+)/);
-  return m ? Number(m[1]) : null;
+  const content = sharedContentFromHash();
+  return content?.kind === "lesson" ? content.id : null;
 }
 
 function formatDate(s) {
@@ -1643,27 +1695,35 @@ function formatDate(s) {
 }
 
 async function route() {
-  if (!authToken) return;
-  await flushNote();
-  const id = lessonIdFromHash();
-  const isLesson = !!id;
-  if (isLesson && currentView === "curriculum") curriculumScroll = window.scrollY;
-  document.getElementById("lessonRoot").hidden = !isLesson;
-  document.getElementById("curriculumRoot").hidden = isLesson;
-  document.querySelector(".sanad-wrap").hidden = isLesson;
-  document.getElementById("curTools").hidden = isLesson;
-  document.getElementById("btnCertificate").hidden = isLesson;
-
-  if (isLesson) {
-    currentView = "lesson";
-    renderSearch();
-    await loadLesson(id);
+  if (!authToken) {
+    updateContentLoginNotice();
     return;
   }
-  const wasLesson = currentView === "lesson";
-  currentView = "curriculum";
-  lesson = null;
-  document.getElementById("lessonRoot").innerHTML = "";
+  await flushNote();
+  const content = sharedContentFromHash();
+  const wasInContent = currentView !== "curriculum";
+  if (content && !wasInContent) curriculumScroll = window.scrollY;
+  currentView = content?.kind || "curriculum";
+  const lessonRoot = document.getElementById("lessonRoot");
+  const bookRoot = document.getElementById("bookRoot");
+  lessonRoot.hidden = currentView !== "lesson";
+  bookRoot.hidden = currentView !== "book";
+  document.querySelector(".sanad-wrap").hidden = !!content;
+  document.getElementById("curTools").hidden = !!content;
+  document.getElementById("btnCertificate").hidden = !!content;
+  closeViewer();
+
+  if (currentView !== "lesson") {
+    lesson = null;
+    lessonRoot.innerHTML = "";
+  }
+  if (currentView !== "book") bookRoot.innerHTML = "";
+  if (content) {
+    renderSearch();
+    if (content.kind === "lesson") await loadLesson(content.id);
+    else renderBook(content.id);
+    return;
+  }
   document.title = "رسوخ | لوحة الطالب";
   const place = location.hash.match(/^#place\/(\d+)(?:\/(\d+))?(?:\/(\d+))?$/);
   if (place) {
@@ -1673,7 +1733,45 @@ async function route() {
     return;
   }
   renderSearch();
-  if (wasLesson) window.scrollTo(0, curriculumScroll);
+  if (wasInContent) window.scrollTo(0, curriculumScroll);
+}
+
+function findBook(id) {
+  // المنهج بيرجع محتوى المراحل المفتوحة للطالب فقط.
+  for (const stage of curriculumData?.stages || []) {
+    for (const subject of stage.subjects) {
+      for (const series of subject.series) {
+        const book = series.books.find(b => b.id === id);
+        if (book) return { book, stage, subject, series };
+      }
+    }
+  }
+  return null;
+}
+
+function renderBook(id) {
+  const root = document.getElementById("bookRoot");
+  const result = findBook(id);
+  window.scrollTo(0, 0);
+  document.title = result ? `${result.book.title} | رسوخ` : "رسوخ | الكتاب";
+  if (!result) {
+    root.innerHTML = `<p class="panel-empty">الكتاب غير موجود أو في مرحلة لم تُفتح لك بعد.</p>
+      <p style="text-align:center;"><a href="#" class="nav-btn">→ رجوع للمنهج</a></p>`;
+    return;
+  }
+  const { book, stage, subject, series } = result;
+  const open = book.file_url ? attachHtml(book.file_url, "فتح ملف الكتاب", book.title) : "";
+  root.innerHTML = `
+    <nav class="crumbs" aria-label="مسار الكتاب">
+      <a href="#place/${stage.id}/${subject.id}/${series.id}">${esc(series.name)}</a>
+    </nav>
+    <h1>${esc(book.title)}</h1>
+    <p class="lesson-meta">صفحة ${book.current_page} من ${book.total_pages}</p>
+    <div class="book-actions">
+      ${open || '<span class="lesson-meta">لا يوجد رابط للكتاب بعد.</span>'}
+      ${shareButton("book", book.id, book.title)}
+    </div>`;
+  bindViewers(root);
 }
 
 async function loadLesson(id, { keepTab = false } = {}) {
@@ -1687,6 +1785,7 @@ async function loadLesson(id, { keepTab = false } = {}) {
   try {
     data = await apiFetch(`/lessons/${id}`);
   } catch (err) {
+    if (lessonIdFromHash() !== id) return;
     if (handleAuthError(err)) return;
     lesson = null;
     root.innerHTML = `<p class="panel-empty" style="color:var(--terracotta);">${esc(err.message)}</p>
@@ -1748,6 +1847,7 @@ function renderLessonBar() {
     <button class="tiny-btn ${L.listened ? "done" : ""}" id="lessonListen" aria-pressed="${L.listened ? "true" : "false"}"
       title="${L.listened ? "دوس تاني لو عايز تلغي إنها اتسمعت" : "دوس هنا بعد ما تسمع الدرس"}">${L.listened ? "✓ اتسمعت" : "علّمتها مسموعة"}</button>
     ${chip}
+    ${shareButton("lesson", L.id, L.title)}
     <span class="spacer"></span>
     ${L.prev ? `<a class="nav-btn" href="#lesson/${L.prev.id}" title="${esc(L.prev.title)}">→ السابق: ${esc(L.prev.title)}</a>` : ""}
     ${L.next ? `<a class="nav-btn" href="#lesson/${L.next.id}" title="${esc(L.next.title)}">التالي: ${esc(L.next.title)} ←</a>` : ""}`;
@@ -1788,11 +1888,11 @@ function renderLessonTabs() {
   }));
 }
 
-function attachHtml(url, label) {
+function attachHtml(url, label, title = label) {
   const href = safeHref(url);
   if (!href) return "";
   if (window.RasokhMedia && RasokhMedia.embedFor(href)) {
-    return `<button class="attach" data-view="${esc(href)}" data-title="${esc(label)}">${esc(label)}</button>`;
+    return `<button class="attach" data-view="${esc(href)}" data-title="${esc(title)}">${esc(label)}</button>`;
   }
   return `<a class="attach" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
 }
@@ -1805,7 +1905,10 @@ function renderLessonPanel() {
   if (lessonTab === "summary") {
     const files = [];
     if (L.summary_url) files.push(attachHtml(L.summary_url, "📄 ملف الملخص"));
-    L.books.forEach(b => { if (b.file_url) files.push(attachHtml(b.file_url, "📖 " + b.title)); });
+    L.books.forEach(b => {
+      const file = b.file_url ? attachHtml(b.file_url, "📖 " + b.title) : "";
+      if (file) files.push(`<span class="attachment-actions">${file}${shareButton("book", b.id, b.title)}</span>`);
+    });
     panel.innerHTML = `
       ${L.summary ? `<p class="summary-text">${esc(L.summary)}</p>` : `<p class="panel-empty">لسه مفيش ملخص مكتوب للدرس ده.</p>`}
       ${files.filter(Boolean).length ? `<div class="attach-list">${files.join("")}</div>` : ""}`;
