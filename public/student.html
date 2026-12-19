@@ -539,6 +539,13 @@
   .attach:hover{ border-color:var(--teal-700); }
   .attachment-actions{ display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
   .book-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .book-toolbar{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:16px 0; padding:12px; background:var(--bg-raised); border:1px solid var(--line); border-radius:12px; }
+  .book-page-form{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:.85rem; }
+  .book-page-form .page-input{ width:76px; }
+  .book-page-status{ color:var(--teal-700); font-size:.78rem; }
+  #bookRoot{ max-width:1100px; }
+  #bookReader{ box-shadow:var(--shadow); }
+  #bookReader.doc{ height:clamp(350px, 78dvh, 1100px); }
   .lesson-panel .test-cta:first-child{ margin-top:0; }
   .note-area, .comment-input{ width:100%; padding:12px; border:1px solid var(--line); border-radius:10px; font-family:inherit; font-size:.92rem; line-height:1.9; resize:vertical; background:#fff; }
   .note-area{ min-height:220px; }
@@ -765,16 +772,6 @@ function safeHref(url) {
 }
 
 /* ======================= عرض الفيديو والكتب جوه الموقع ======================= */
-// زرار الأيقونة: لو الرابط يتعرض جوه الموقع يبقى زرار يفتح النافذة، غير كده رابط لتبويب جديد
-function openerHtml(url, icon, title) {
-  const href = url ? safeHref(url) : null;
-  if (!href) return `<div class="item-icon" title="لا يوجد رابط بعد">${icon}</div>`;
-  if (window.RasokhMedia && RasokhMedia.embedFor(href)) {
-    return `<button class="item-icon link" data-view="${esc(href)}" data-title="${esc(title)}" title="${esc(title)}" aria-label="${esc(title)}">${icon}</button>`;
-  }
-  return `<a class="item-icon link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}">${icon}</a>`;
-}
-
 function openViewer(url, title) {
   const media = window.RasokhMedia ? RasokhMedia.embedFor(url) : null;
   if (!media) { window.open(url, "_blank", "noopener"); return; }
@@ -1257,10 +1254,11 @@ function renderCurriculum() {
       series.books.forEach(book => {
         const row = document.createElement("div");
         row.className = "item-row";
+        const bookHref = `#book/${book.id}`;
         const bookPct = book.total_pages > 0 ? Math.min(100, Math.round((book.current_page / book.total_pages) * 100)) : 0;
         row.innerHTML = `
-          ${openerHtml(book.file_url, "📖", book.title)}
-          <div class="item-title">${esc(book.title)}
+          <a class="item-icon link" href="${bookHref}" title="افتح الكتاب" aria-label="افتح الكتاب: ${esc(book.title)}">📖</a>
+          <div class="item-title"><a class="item-title-link" href="${bookHref}">${esc(book.title)}</a>
             <span class="meta">صفحة ${book.current_page} من ${book.total_pages}${book.file_url ? "" : " · لا يوجد رابط بعد"}</span>
             <div class="book-progress-bar"><div class="book-progress-fill" style="width:${bookPct}%"></div></div>
           </div>
@@ -1343,10 +1341,12 @@ async function updateBookPage(book, rawValue) {
     });
     book.current_page = result.current_page;
     if (!(await afterProgress(result))) await refreshProgressQuietly();
+    return result.current_page;
   } catch (err) {
     book.current_page = previous;
     renderCurriculum();
     if (!handleAuthError(err)) toast(err.message);
+    return null;
   }
 }
 
@@ -1760,18 +1760,49 @@ function renderBook(id) {
     return;
   }
   const { book, stage, subject, series } = result;
-  const open = book.file_url ? attachHtml(book.file_url, "فتح ملف الكتاب", book.title) : "";
+  const href = book.file_url ? safeHref(book.file_url) : null;
+  const media = href ? RasokhMedia.embedFor(href) : null;
   root.innerHTML = `
     <nav class="crumbs" aria-label="مسار الكتاب">
       <a href="#place/${stage.id}/${subject.id}/${series.id}">${esc(series.name)}</a>
     </nav>
     <h1>${esc(book.title)}</h1>
-    <p class="lesson-meta">صفحة ${book.current_page} من ${book.total_pages}</p>
-    <div class="book-actions">
-      ${open || '<span class="lesson-meta">لا يوجد رابط للكتاب بعد.</span>'}
-      ${shareButton("book", book.id, book.title)}
-    </div>`;
-  bindViewers(root);
+    <p class="lesson-meta" id="bookProgress">صفحة ${book.current_page} من ${book.total_pages}</p>
+    <div class="book-toolbar">
+      <form class="book-page-form" id="bookPageForm">
+        <label for="bookPage">آخر صفحة قرأتها</label>
+        <input class="page-input" type="number" id="bookPage" min="0" max="${book.total_pages}" value="${book.current_page}" required>
+        <span>من ${book.total_pages}</span>
+        <button type="submit" class="tiny-btn">حفظ التقدم</button>
+        <span class="book-page-status" role="status"></span>
+      </form>
+      <div class="book-actions">
+        ${shareButton("book", book.id, book.title)}
+        ${href ? `<a class="attach" href="${esc(href)}" target="_blank" rel="noopener noreferrer">فتح الملف في تبويب جديد ↗</a>` : ""}
+      </div>
+    </div>
+    ${media ? `<div class="viewer-frame ${media.ratio}" id="bookReader"></div>
+      <p class="viewer-foot">لو الملف ما ظهرش، استخدم رابط فتح الملف في تبويب جديد.</p>`
+      : `<div class="lesson-noplayer">${href ? "رابط الكتاب لا يدعم العرض المباشر. افتح الملف من الرابط بالأعلى." : "لا يوجد رابط للكتاب بعد."}</div>`}`;
+  if (media) document.getElementById("bookReader").appendChild(mediaElement(media, book.title));
+  const form = root.querySelector("#bookPageForm");
+  const input = form.querySelector("#bookPage");
+  const button = form.querySelector("button");
+  const status = form.querySelector("[role=status]");
+  const progress = root.querySelector("#bookProgress");
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const value = input.value;
+    input.disabled = button.disabled = true;
+    status.textContent = "";
+    const saved = await updateBookPage(findBook(id)?.book || book, value);
+    if (saved !== null) {
+      input.value = saved;
+      progress.textContent = `صفحة ${saved} من ${book.total_pages}`;
+      status.textContent = "تم حفظ التقدم ✓";
+    }
+    input.disabled = button.disabled = false;
+  });
 }
 
 async function loadLesson(id, { keepTab = false } = {}) {
@@ -1906,8 +1937,7 @@ function renderLessonPanel() {
     const files = [];
     if (L.summary_url) files.push(attachHtml(L.summary_url, "📄 ملف الملخص"));
     L.books.forEach(b => {
-      const file = b.file_url ? attachHtml(b.file_url, "📖 " + b.title) : "";
-      if (file) files.push(`<span class="attachment-actions">${file}${shareButton("book", b.id, b.title)}</span>`);
+      if (b.file_url) files.push(`<span class="attachment-actions"><a class="attach" href="#book/${b.id}">📖 ${esc(b.title)}</a>${shareButton("book", b.id, b.title)}</span>`);
     });
     panel.innerHTML = `
       ${L.summary ? `<p class="summary-text">${esc(L.summary)}</p>` : `<p class="panel-empty">لسه مفيش ملخص مكتوب للدرس ده.</p>`}

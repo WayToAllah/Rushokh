@@ -106,10 +106,59 @@ test.describe("صفحة الطالب", () => {
     await bookRow().getByRole("button", { name: "تحديث" }).click();
     await expect(bookRow()).toContainText("صفحة 7 من");
 
-    await page.goto(`/student.html#book/${book.id}`);
-    await page.locator("#bookRoot").getByRole("button", { name: "فتح ملف الكتاب" }).click();
-    await expect(page.locator("#viewerTitle")).toHaveText(book.title);
-    await expect(page.locator("#viewerFrame iframe")).toHaveAttribute("src", /drive\.google\.com\/file\/d\/abcdefgh123\/preview/);
+    await page.route("https://drive.google.com/file/d/abcdefgh123/preview", route => route.fulfill({
+      contentType: "text/html; charset=utf-8", body: "<p>صفحات الكتاب</p>",
+    }));
+    await bookRow().getByRole("link", { name: book.title, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`#book/${book.id}$`));
+    await expect(page.locator("#bookRoot h1")).toHaveText(book.title);
+    const reader = page.locator("#bookReader iframe");
+    await expect(reader).toBeVisible();
+    await expect(reader).toHaveAttribute("src", /drive\.google\.com\/file\/d\/abcdefgh123\/preview/);
+    await expect(page.frameLocator("#bookReader iframe").getByText("صفحات الكتاب")).toBeVisible();
+    await expect(page.locator("#bookPage")).toHaveValue("7");
+    await reader.evaluate(frame => frame.dataset.originalReader = "true");
+    await page.locator("#bookPage").fill("8");
+    await page.getByRole("button", { name: "حفظ التقدم" }).click();
+    await expect(page.locator("#bookProgress")).toContainText("صفحة 8 من");
+    await expect(reader).toHaveAttribute("data-original-reader", "true");
+    await page.reload();
+    await expect(page.locator("#bookPage")).toHaveValue("8");
+    await expect(reader).toBeVisible();
+    await page.locator("#bookRoot .crumbs a").click();
+    await expect(bookRow()).toContainText("صفحة 8 من");
+    await epRow().getByRole("link", { name: ep.title, exact: true }).click();
+    await page.locator("#lessonPanel").getByRole("link", { name: `📖 ${book.title}` }).click();
+    await expect(reader).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("ملف PDF يفتح في قارئ الكتاب والروابط غير المدعومة لها رابط بديل", async ({ page, request }) => {
+    const student = await apiRegister(request);
+    const admin = await apiLogin(request, "admin@rasokh.test", "admin123");
+    const headers = { Authorization: `Bearer ${admin}` };
+    const curriculum = await (await request.get("/api/curriculum", { headers: { Authorization: `Bearer ${student.token}` } })).json();
+    const pdfUrl = "https://example.test/book.pdf";
+    const created = await request.post("/api/admin/content/books", { headers, data: {
+      series_id: curriculum.stages[0].subjects[0].series[0].id, title: "كتاب للقراءة", total_pages: 10, file_url: pdfUrl,
+    } });
+    expect(created.status()).toBe(201);
+    const book = await created.json();
+    await page.route(pdfUrl, route => route.fulfill({ contentType: "application/pdf", body: "%PDF-1.4\n%%EOF" }));
+    await loginViaUi(page, student.email, student.password);
+    await page.locator("#curSearch").fill("كتاب للقراءة");
+    await page.locator("#searchResults").getByRole("link", { name: /كتاب للقراءة/ }).click();
+    await expect(page.locator("#bookReader iframe")).toHaveAttribute("src", pdfUrl);
+    const fallback = page.locator("#bookRoot").getByRole("link", { name: /فتح الملف في تبويب جديد/ });
+    await expect(fallback).toHaveAttribute("href", pdfUrl);
+
+    const externalUrl = "https://example.test/book";
+    await request.patch(`/api/admin/content/books/${book.id}`, { headers, data: { file_url: externalUrl } });
+    await page.reload();
+    await expect(page.locator("#bookReader")).toHaveCount(0);
+    await expect(page.locator("#bookRoot")).toContainText("رابط الكتاب لا يدعم العرض المباشر");
+    await expect(fallback).toHaveAttribute("href", externalUrl);
   });
 
   test("روابط مشاركة الدرس والكتاب ترجع للمحتوى نفسه بعد الدخول", async ({ page, browser, request }) => {

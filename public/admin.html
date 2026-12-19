@@ -287,8 +287,9 @@
         <input type="text" id="bookTitle" required>
         <div class="row-2">
           <div><label>عدد الصفحات</label><input type="number" id="bookPages" min="0" required></div>
-          <div><label>رابط الملف (اختياري)</label><input type="url" id="bookUrl" placeholder="https://" dir="ltr"></div>
+          <div><label>رابط الملف (اختياري)</label><input type="url" id="bookUrl" placeholder="https://" dir="ltr" aria-describedby="bookUrlHint"></div>
         </div>
+        <p class="hint" id="bookUrlHint">لعرض الكتاب داخل الموقع، استخدم رابط PDF مباشر أو رابط Google Drive متاح للطلاب.</p>
         <button class="btn" type="submit">إضافة</button>
       </form>
     </div>
@@ -1257,7 +1258,7 @@ function renderTree(tree) {
                           { name: "series_id", label: "مكانه (المرحلة — القسم — السلسلة)", type: "select", html: placeOptions(allSeries, "id", s.id) },
                           { name: "title", label: "عنوان الكتاب", value: b.title, required: true },
                           { name: "total_pages", label: "عدد الصفحات", type: "number", value: b.total_pages, min: 0, required: true },
-                          { name: "file_url", label: "رابط الملف", type: "url", value: b.file_url || "", placeholder: "https://drive.google.com/..." },
+                          { name: "file_url", label: "رابط الملف", type: "url", value: b.file_url || "", placeholder: "https://drive.google.com/...", hint: "لعرض الكتاب داخل الموقع، استخدم رابط PDF مباشر أو رابط Google Drive متاح للطلاب." },
                         ],
                       };
                       return `<li data-search="${esc(b.title)}"><span>📖 ${esc(b.title)} (${esc(b.total_pages)} صفحة)${b.file_url ? "" : ' <span class="muted">(من غير رابط)</span>'}</span><span class="actions">${openLink(b.file_url, "فتح الكتاب")}${moveBtns("books", bkGroup, b.id, bi, s.books.length)}${editBtn("book:" + b.id)}${delBtn("books", b.id)}</span></li>`;
