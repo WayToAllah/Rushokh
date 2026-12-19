@@ -1,5 +1,5 @@
 // لوحة المشرف: إضافة محتوى، الحذف بتأكيد، ونقل طالب لمرحلة خلّصها
-const { test, expect, apiRegister, apiLogin, loginViaUi } = require("./helpers");
+const { test, expect, apiRegister, apiLogin, loginViaUi, expectNoHorizontalScroll } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
   await loginViaUi(page, "admin@rasokh.test", "admin123");
@@ -83,6 +83,79 @@ test.describe("لوحة المشرف", () => {
     await page.locator("#formQuestion").getByRole("button").last().click();
     await expect(page.locator("#msg-question")).toContainText("نص السؤال");
     await expect(page.locator("#msg-question")).toContainText("خيار 1");
+  });
+
+  test("شجرة الاختبارات تتفتح حسب المنهج والبحث بيوصل لنص السؤال", async ({ page, request }) => {
+    const token = await page.evaluate(() => localStorage.getItem("rasokh_token"));
+    const headers = { Authorization: `Bearer ${token}` };
+    const tree = await (await request.get("/api/admin/content/tree", { headers })).json();
+    const stage = tree.slice(1).find(s => s.subjects.length);
+    const subject = stage.subjects[0];
+    async function create(path, data) {
+      const response = await request.post(`/api/admin/${path}`, { headers, data });
+      expect(response.status()).toBe(201);
+      return response.json();
+    }
+    const series = await create("content/series", { stage_subject_id: subject.stage_subject_id, name: "سلسلة تنظيم الاختبارات" });
+    try {
+      const episode = await create("content/episodes", { series_id: series.id, title: "حلقة تنظيم الاختبارات" });
+      const lessonTest = await create("tests", { series_id: series.id, episode_id: episode.id, title: "اختبار الحلقة التجريبي" });
+      const seriesTest = await create("tests", { series_id: series.id, title: "اختبار السلسلة التجريبي" });
+      const question = await create("tests/questions", { test_id: lessonTest.id, text: "ما معنى الإِخْلَاص في العمل؟", type: "true_false", correct: true });
+      const otherQuestion = await create("tests/questions", { test_id: seriesTest.id, text: "الأمانة خلق حسن", type: "true_false", correct: true });
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.reload();
+      await page.locator('.tab-btn[data-tab="tests"]').click();
+      const branch = key => page.locator(`#testsList [data-test-key="${key}"]`);
+      const stageBranch = branch(`stage:${stage.id}`);
+      const subjectBranch = branch(`subject:${subject.stage_subject_id}`);
+      const seriesBranch = branch(`series:${series.id}`);
+      const lessonBranch = branch(`episode:${episode.id}`);
+      const card = branch(`test:${lessonTest.id}`);
+      const wholeSeriesCard = branch(`test:${seriesTest.id}`);
+      const questionRow = card.locator("li", { hasText: "ما معنى" });
+      await expect(stageBranch).toBeVisible();
+      await expect(stageBranch).not.toHaveAttribute("open");
+      await expect(questionRow).toBeHidden();
+      for (const node of [stageBranch, subjectBranch, seriesBranch, lessonBranch, card]) {
+        await node.locator(":scope > summary").click();
+        await expect(node).toHaveAttribute("open", "");
+      }
+      await expect(questionRow).toBeVisible();
+      await expect(wholeSeriesCard).toBeHidden();
+      await expectNoHorizontalScroll(page);
+
+      await stageBranch.locator(":scope > summary").click();
+      const search = page.locator("#testSearch");
+      await search.fill("اخلاص");
+      await expect(questionRow).toBeVisible();
+      await expect(wholeSeriesCard).toHaveAttribute("hidden", "");
+      await expect(page.locator("#testSearchStatus")).toContainText("1 اختبار");
+      await search.fill("الأمانة");
+      await expect(wholeSeriesCard.locator("li", { hasText: "الأمانة" })).toBeVisible();
+      await expect(card).toHaveAttribute("hidden", "");
+      await search.fill("لا توجد نتيجة بهذه العبارة");
+      await expect(page.locator("#testSearchStatus")).toContainText("مفيش نتايج");
+      await search.fill("");
+      await expect(stageBranch).not.toHaveAttribute("open");
+
+      // الانتقال من عرض المحتوى بيفتح نفس الاختبار ومساره بالكامل.
+      await page.locator('.tab-btn[data-tab="content-view"]').click();
+      await page.locator("#treeSearch").fill(lessonTest.title);
+      await page.locator(`[data-goto-tests="${lessonTest.id}"]`).click();
+      await expect(questionRow).toBeVisible();
+      await questionRow.locator(`[data-edit-question="${question.id}"]`).click();
+      await page.locator("#editFields input").first().fill("ما معنى الإخلاص والصدق؟");
+      await page.locator("#editForm").getByRole("button", { name: "حفظ التعديل" }).click();
+      await expect(card.getByText("ما معنى الإخلاص والصدق؟", { exact: false })).toBeVisible();
+      await expect(page.locator(`[data-del-question="${otherQuestion.id}"]`)).toHaveCount(1);
+      await page.reload();
+      await page.locator('.tab-btn[data-tab="tests"]').click();
+      await expect(card.getByText("ما معنى الإخلاص والصدق؟", { exact: false })).toBeVisible();
+    } finally {
+      await request.delete(`/api/admin/content/series/${series.id}`, { headers });
+    }
   });
 
   test("تقرير الإكسل بيتحمّل", async ({ page }) => {

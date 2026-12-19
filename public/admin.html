@@ -131,9 +131,31 @@
   .btn.move{padding:3px 8px; min-width:28px;}
   .btn:disabled{opacity:.35; cursor:not-allowed;}
   .muted{color:var(--ink-soft); font-size:.75rem; font-weight:400;}
-  .test-card{border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px;}
-  .test-card-head{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;}
-  .test-card-head .actions{display:flex; gap:6px;}
+  .test-branch, .test-card{border:1px solid var(--line); border-radius:10px; margin-bottom:8px; min-width:0;}
+  .test-branch:last-child, .test-card:last-child{margin-bottom:0;}
+  .test-branch.stage{background:rgba(185,146,79,.08);}
+  .test-branch.subject{background:var(--bg-raised);}
+  .test-branch.series{background:var(--bg);}
+  .test-card{background:var(--bg-raised);}
+  .test-card{scroll-margin-top:100px;}
+  .test-summary{display:flex; align-items:center; gap:8px; padding:10px; cursor:pointer; color:var(--teal-900); font-size:.88rem; font-weight:600; list-style:none;}
+  .test-summary::-webkit-details-marker{display:none;}
+  .test-summary::before{content:"▾"; color:var(--teal-700); flex:none; transform:rotate(90deg);}
+  details[open] > .test-summary::before{transform:none;}
+  .test-summary .test-label{flex:1; min-width:0; overflow-wrap:anywhere;}
+  .test-summary .tree-count{flex:none; white-space:nowrap;}
+  .test-branch > .test-tree-body{padding:0 7px 7px;}
+  .test-card > .test-tree-body{padding:0 10px 10px; border-top:1px solid var(--line-soft);}
+  .test-card-head{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding-top:8px;}
+  .test-card-head .actions{display:flex; gap:6px; flex-wrap:wrap;}
+  .test-card .tree-item-list li{gap:8px;}
+  .test-card .tree-item-list li > span:first-child{flex:1; min-width:0; overflow-wrap:anywhere;}
+  @media (max-width:640px){
+    .test-summary{font-size:.82rem; padding:9px 6px; gap:5px;}
+    .test-branch > .test-tree-body{padding:0 4px 5px;}
+    .test-card > .test-tree-body{padding:0 6px 8px;}
+    .test-card .tree-item-list li .actions{gap:4px;}
+  }
   .edit-options{margin-bottom:12px;}
   .tree-stage > .head .actions, .tree-subject > .head .actions{display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
   [hidden]{display:none !important;}
@@ -347,6 +369,10 @@
 
   <div class="panel-card">
     <h3>الاختبارات الحالية</h3>
+    <div class="tree-tools">
+      <input type="search" id="testSearch" placeholder="🔍 ابحث عن اختبار أو سؤال أو حلقة..." aria-label="بحث في الاختبارات والأسئلة">
+    </div>
+    <p class="empty-note" id="testSearchStatus" role="status" hidden></p>
     <div id="testsList">جارٍ التحميل...</div>
   </div>
 </section>
@@ -568,7 +594,7 @@ async function refreshAll() {
   populateSelects(stages, subjects);
   renderTree(tree);
   populateTestAndQuestionSelects(tree, tests); // قبل قائمة الاختبارات: بيجهّز حلقات كل سلسلة
-  renderTestsList(tests);
+  renderTestsList(tree, tests);
   await Promise.all([loadStudents(), loadReviews(), loadDiscussions()]);
 }
 
@@ -623,9 +649,9 @@ function bindForm(formId, msgId, path, buildBody, okText, resetAfter = true) {
     const btn = e.target.querySelector('button[type="submit"]');
     btn.disabled = true;
     try {
-      await apiFetch(path, { method: "POST", body: JSON.stringify(buildBody()) });
+      const created = await apiFetch(path, { method: "POST", body: JSON.stringify(buildBody()) });
       showMsg(msgId, okText, true);
-      if (typeof resetAfter === "function") resetAfter(e.target);
+      if (typeof resetAfter === "function") resetAfter(e.target, created);
       else if (resetAfter) e.target.reset();
       await refreshAll();
     } catch (err) {
@@ -691,7 +717,10 @@ bindForm("formBook", "msg-book", "/admin/content/books",
   "تمت إضافة الكتاب.");
 bindForm("formTest", "msg-test", "/admin/tests",
   () => ({ series_id: num("testSeries"), episode_id: num("testEpisode") || null, title: val("testTitle"), pass_percent: num("testPassPercent") || 60 }),
-  "تم إنشاء الاختبار. أضف له أسئلة عشان يظهر للطالب.");
+  "تم إنشاء الاختبار. أضف له أسئلة عشان يظهر للطالب.", (form, created) => {
+    form.reset();
+    testToReveal = created.id;
+  });
 
 // اختيار الحلقة بيتغير حسب السلسلة المختارة
 let episodesBySeries = {};
@@ -840,6 +869,7 @@ document.getElementById("formQuestion").addEventListener("submit", async (e) => 
     const keepTest = document.getElementById("questionTest").value;
     document.getElementById("questionText").value = "";
     resetNewQuestionEditor(q.type); // نفس النوع للسؤال الجاي
+    testToReveal = keepTest;
     await refreshAll();
     document.getElementById("questionTest").value = keepTest;
   } catch (err) { showMsg("msg-question", err.message, false); }
@@ -1149,7 +1179,7 @@ document.getElementById("treeSearch").addEventListener("input", applyTreeSearch)
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || document.querySelector(".overlay.show")) return;
   const a = document.activeElement;
-  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== "treeSearch") return;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !["treeSearch", "testSearch"].includes(a.id)) return;
   refreshAll().catch(() => {});
 });
 
@@ -1263,7 +1293,7 @@ function renderTree(tree) {
                       };
                       return `<li data-search="${esc(b.title)}"><span>📖 ${esc(b.title)} (${esc(b.total_pages)} صفحة)${b.file_url ? "" : ' <span class="muted">(من غير رابط)</span>'}</span><span class="actions">${openLink(b.file_url, "فتح الكتاب")}${moveBtns("books", bkGroup, b.id, bi, s.books.length)}${editBtn("book:" + b.id)}${delBtn("books", b.id)}</span></li>`;
                     }).join("")}
-                    ${(s.tests || []).map(t => `<li data-search="${esc(t.title)}"><span>📝 اختبار: ${esc(t.title)}</span><span class="actions"><button class="btn small outline" data-goto-tests title="تعديل من تبويب الاختبارات">✏️</button>${delBtn("tests", t.id)}</span></li>`).join("")}
+                    ${(s.tests || []).map(t => `<li data-search="${esc(t.title)}"><span>📝 اختبار: ${esc(t.title)}</span><span class="actions"><button class="btn small outline" data-goto-tests="${esc(t.id)}" title="تعديل من تبويب الاختبارات">✏️</button>${delBtn("tests", t.id)}</span></li>`).join("")}
                   </ul>
                 </div>`;
               }).join("")}
@@ -1289,7 +1319,10 @@ function renderTree(tree) {
     btn.addEventListener("click", () => openEdit(editables[btn.dataset.edit]));
   });
   el.querySelectorAll("[data-goto-tests]").forEach(btn => {
-    btn.addEventListener("click", () => document.querySelector('.tab-btn[data-tab="tests"]').click());
+    btn.addEventListener("click", () => {
+      document.querySelector('.tab-btn[data-tab="tests"]').click();
+      revealTest(btn.dataset.gotoTests, true);
+    });
   });
   el.querySelectorAll("[data-move]").forEach(btn => {
     btn.addEventListener("click", async () => {
@@ -1318,11 +1351,96 @@ function renderTree(tree) {
 }
 
 /* ======================= الاختبارات ======================= */
-function renderTestsList(tests) {
+let testToReveal = null;
+let testOpenState = new Set();
+try { testOpenState = new Set(JSON.parse(localStorage.getItem("rasokh_tests_open") || "[]")); } catch (e) {}
+
+function saveTestOpenState() {
+  try { localStorage.setItem("rasokh_tests_open", JSON.stringify([...testOpenState])); } catch (e) {}
+}
+
+function testBranch(key, label, kind, nodes) {
+  const children = nodes.filter(Boolean);
+  const count = children.reduce((sum, child) => sum + child.count, 0);
+  if (!count) return null;
+  return { count, html: `
+    <details class="test-branch ${kind}" data-test-key="${esc(key)}" data-search="${esc(label)}"${testOpenState.has(key) ? " open" : ""}>
+      <summary class="test-summary"><span class="test-label">${esc(label)}</span><span class="tree-count">${count} اختبار</span></summary>
+      <div class="test-tree-body">${children.map(child => child.html).join("")}</div>
+    </details>` };
+}
+
+// البحث بيكشف مسار النتيجة فقط، وحالة الفتح العادية بترجع لما البحث يتمسح.
+function filterTestNode(node, query, parentPath = "") {
+  const path = `${parentPath} ${node.dataset.search}`;
+  const hit = RasokhSearch.matches(path, query);
+  let childHit = false;
+  if (node.tagName === "DETAILS") {
+    node.querySelectorAll(":scope > .test-tree-body > details, :scope > .test-tree-body > .tree-item-list > li[data-search]")
+      .forEach(child => { if (filterTestNode(child, query, path)) childHit = true; });
+    const parentHit = RasokhSearch.matches(parentPath, query);
+    node.open = (hit || childHit) && (!parentHit || testOpenState.has(node.dataset.testKey));
+  }
+  node.hidden = !(hit || childHit);
+  return !node.hidden;
+}
+
+function applyTestsSearch() {
+  const query = document.getElementById("testSearch").value.trim();
+  const root = document.getElementById("testsList");
+  const status = document.getElementById("testSearchStatus");
+  if (!RasokhSearch.norm(query)) {
+    root.querySelectorAll("[data-search]").forEach(node => {
+      node.hidden = false;
+      if (node.tagName === "DETAILS") node.open = testOpenState.has(node.dataset.testKey);
+    });
+    status.hidden = true;
+    return;
+  }
+  root.querySelectorAll(":scope > .test-branch").forEach(node => filterTestNode(node, query));
+  const count = root.querySelectorAll(".test-card:not([hidden])").length;
+  status.textContent = count ? `${count} اختبار مطابق للبحث` : "مفيش نتايج للبحث ده.";
+  status.hidden = false;
+}
+document.getElementById("testSearch").addEventListener("input", applyTestsSearch);
+document.getElementById("testsList").addEventListener("click", event => {
+  const summary = event.target.closest(".test-summary");
+  if (!summary) return;
+  event.preventDefault();
+  const node = summary.parentElement;
+  node.open = !node.open;
+  if (RasokhSearch.norm(document.getElementById("testSearch").value)) return;
+  if (node.open) testOpenState.add(node.dataset.testKey);
+  else testOpenState.delete(node.dataset.testKey);
+  saveTestOpenState();
+});
+
+function revealTest(id, scroll = false) {
+  const card = document.querySelector(`#testsList [data-test-id="${Number(id)}"]`);
+  if (!card) return;
+  document.getElementById("testSearch").value = "";
+  for (let node = card; node; node = node.parentElement.closest("details[data-test-key]")) {
+    testOpenState.add(node.dataset.testKey);
+  }
+  saveTestOpenState();
+  applyTestsSearch();
+  document.getElementById("questionTest").value = String(id);
+  if (scroll) {
+    card.querySelector("summary").focus({ preventScroll: true });
+    card.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+}
+
+function renderTestsList(tree, tests) {
   const el = document.getElementById("testsList");
-  if (tests.length === 0) { el.innerHTML = `<p class="empty-note">لا توجد اختبارات بعد.</p>`; return; }
   const testEdits = {}, questionEdits = {};
-  el.innerHTML = tests.map(t => {
+  const testsBySeries = new Map();
+  for (const t of tests) {
+    if (!testsBySeries.has(t.series_id)) testsBySeries.set(t.series_id, []);
+    testsBySeries.get(t.series_id).push(t);
+  }
+
+  function testCard(t) {
     testEdits[t.id] = {
       title: "تعديل الاختبار", path: "/admin/tests/" + t.id,
       fields: [
@@ -1331,17 +1449,20 @@ function renderTestsList(tests) {
         { name: "episode_id", label: "الاختبار على", type: "select", html: episodeOptions(t.series_id, t.episode_id || "") },
       ],
     };
-    return `
-    <div class="test-card">
+    const key = `test:${t.id}`;
+    return { count: 1, html: `
+    <details class="test-card" data-test-key="${key}" data-test-id="${esc(t.id)}" data-search="${esc(t.title)}"${testOpenState.has(key) ? " open" : ""}>
+      <summary class="test-summary"><span class="test-label">${esc(t.title)}</span><span class="tree-count">${t.questions.length} سؤال</span></summary>
+      <div class="test-tree-body">
       <div class="test-card-head">
-        <strong style="color:var(--teal-900);">${esc(t.title)}</strong>
+        <span class="muted">نسبة النجاح: ${esc(t.pass_percent)}%</span>
         <span class="actions">
           <button class="btn small outline" data-edit-test="${esc(t.id)}" title="تعديل">✏️ تعديل</button>
           <button class="btn danger small" data-del-test="${esc(t.id)}">🗑 حذف الاختبار</button>
         </span>
       </div>
       <div style="font-size:.78rem; color:var(--ink-soft); margin-top:4px;">
-        السلسلة: ${esc(t.series_name)}${t.episode_title ? ` — <strong>الحلقة: ${esc(t.episode_title)}</strong>` : " — على السلسلة كلها"} — نسبة النجاح: ${esc(t.pass_percent)}%
+        السلسلة: ${esc(t.series_name)}${t.episode_title ? ` — <strong>الحلقة: ${esc(t.episode_title)}</strong>` : " — على السلسلة كلها"}
         ${t.questions.length === 0 ? ` — <span style="color:var(--terracotta);">مفيهوش أسئلة، مش ظاهر للطلاب</span>` : ""}
       </div>
       <ul class="tree-item-list" style="margin-top:8px;">
@@ -1354,7 +1475,7 @@ function renderTestsList(tests) {
             ],
           };
           return `
-          <li>
+          <li data-search="${esc(q.text)}">
             <span><span class="qtype-pill">${esc(QTYPE_SHORT[q.type] || q.type)}${q.points > 1 ? ` · ${esc(q.points)} درجات` : ""}</span>${esc(q.text)} <span class="muted">(${esc(answerSummary(q))})</span></span>
             <span class="actions">
               <button class="btn small outline" data-edit-question="${esc(q.id)}" title="تعديل">✏️</button>
@@ -1363,8 +1484,32 @@ function renderTestsList(tests) {
           </li>`;
         }).join("") || `<li class="empty-note">لا توجد أسئلة بعد.</li>`}
       </ul>
-    </div>`;
-  }).join("");
+      </div>
+    </details>` };
+  }
+
+  function seriesBranch(series) {
+    const seriesTests = testsBySeries.get(series.id) || [];
+    const byEpisode = new Map();
+    for (const t of seriesTests) {
+      if (!byEpisode.has(t.episode_id)) byEpisode.set(t.episode_id, []);
+      byEpisode.get(t.episode_id).push(testCard(t));
+    }
+    return testBranch(`series:${series.id}`, series.name, "series", [
+      testBranch(`series-tests:${series.id}`, "اختبارات السلسلة كلها", "episode", byEpisode.get(null) || []),
+      ...series.episodes.map(episode => testBranch(`episode:${episode.id}`, `الحلقة: ${episode.title}`, "episode", byEpisode.get(episode.id) || [])),
+    ]);
+  }
+
+  const branches = tree.map(stage => testBranch(`stage:${stage.id}`, stage.name, "stage",
+    stage.subjects.map(subject => testBranch(`subject:${subject.stage_subject_id}`, subject.name, "subject",
+      subject.series.map(seriesBranch))))).filter(Boolean);
+  el.innerHTML = branches.map(branch => branch.html).join("") || `<p class="empty-note">لا توجد اختبارات بعد.</p>`;
+  applyTestsSearch();
+  if (testToReveal != null) {
+    revealTest(testToReveal);
+    testToReveal = null;
+  }
 
   el.querySelectorAll("[data-edit-test]").forEach(btn => {
     btn.addEventListener("click", () => openEdit(testEdits[btn.dataset.editTest]));
