@@ -341,13 +341,13 @@
 <script src="logo.js"></script>
 <script src="password-eye.js"></script>
 <script src="forms.js"></script>
+<script src="share.js"></script>
 <script>
 const API_BASE = "/api"; // نسبي: يعمل محليًا وبعد النشر بدون تعديل
-const requestedContent = new URLSearchParams(location.search).get("content");
-const contentMatch = /^(lesson|book)\/([1-9]\d*)$/.exec(requestedContent || "");
-if (contentMatch) {
+const requestedContent = RasokhShare.parse(new URLSearchParams(location.search).get("content"));
+if (requestedContent) {
   const notice = document.getElementById("contentLoginNotice");
-  notice.querySelector("span").textContent = contentMatch[1] === "book" ? "الكتاب" : "الدرس";
+  notice.querySelector("span").textContent = RasokhShare.label(requestedContent.kind);
   notice.hidden = false;
 }
 
@@ -444,7 +444,7 @@ function askForCode(email, note) {
 /* ======================= تسجيل الدخول (طالب أو مشرف) ======================= */
 // السيرفر بيحدد نوع الحساب، والصفحة بتوجّه كل واحد لصفحته
 function goHome(role) {
-  const contentHash = contentMatch ? `#${contentMatch[0]}` : "";
+  const contentHash = requestedContent ? `#${requestedContent.kind}/${requestedContent.id}` : "";
   window.location.href = role === "admin" ? "admin.html" : `student.html${contentHash}`;
 }
 

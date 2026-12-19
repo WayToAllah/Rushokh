@@ -270,12 +270,12 @@
 
   .test-cta{
     margin-top:12px;
-    display:flex; align-items:center; justify-content:space-between;
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
     background:rgba(14,51,47,.04);
     border:1px dashed var(--teal-700);
     padding:12px 14px; border-radius:10px;
   }
-  .test-cta .txt{font-size:.85rem; color:var(--teal-900);}
+  .test-cta .txt{font-size:.85rem; color:var(--teal-900); flex:1; min-width:0; overflow-wrap:anywhere;}
   .test-cta .txt small{display:block; color:var(--ink-soft); font-size:.72rem; margin-top:2px;}
 
   /* ===== Floating certificate button ===== */
@@ -579,6 +579,8 @@
     .nav-btn{ max-width:46vw; }
     .lesson-tabs{ gap:0; }
     .lesson-tabs button{ padding:10px 7px; font-size:.78rem; flex:1 0 auto; }
+    .test-cta .txt{ flex-basis:100%; }
+    .test-cta .test-actions{ max-width:100%; justify-content:flex-start; }
   }
   @media (prefers-reduced-motion: reduce){ .toast, .sp-fill{ transition:none; } }
 
@@ -624,6 +626,7 @@
 <!-- صفحة الدرس: بتظهر لما الرابط يبقى #lesson/رقم -->
 <main class="lesson" id="lessonRoot" hidden></main>
 <main class="lesson" id="bookRoot" hidden></main>
+<main class="lesson" id="testRoot" hidden></main>
 
 <button class="fab-cert" id="btnCertificate">🏆 شهادة المرحلة</button>
 
@@ -728,6 +731,7 @@
 <script src="password-eye.js"></script>
 <script src="dialog.js"></script>
 <script src="forms.js"></script>
+<script src="share.js"></script>
 
 <script>
 /* ============================================================
@@ -865,42 +869,23 @@ function toast(msg) {
 }
 
 function shareButton(kind, id, title) {
-  const label = kind === "lesson" ? "مشاركة الدرس" : "مشاركة الكتاب";
+  const label = `مشاركة ${RasokhShare.label(kind)}`;
   return `<button type="button" class="tiny-btn outline" data-share="${kind}/${id}" data-share-title="${esc(title)}"
     aria-label="${label}: ${esc(title)}">مشاركة</button>`;
 }
 
-document.addEventListener("click", async (event) => {
-  const button = event.target.closest("button[data-share]");
-  if (!button) return;
-  const url = new URL(`student.html#${button.dataset.share}`, location.href).href;
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: button.dataset.shareTitle, url });
-      return;
-    } catch (err) {
-      if (err.name === "AbortError") return;
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-    toast("اتنسخ رابط المشاركة.");
-  } catch {
-    window.prompt("انسخ رابط المشاركة", url);
-  }
-});
+RasokhShare.bind(() => toast("اتنسخ رابط المشاركة."));
 
 /* ======================= تسجيل الدخول ======================= */
 function sharedContentFromHash() {
-  const match = /^#(lesson|book)\/([1-9]\d*)$/.exec(location.hash);
-  return match ? { kind: match[1], id: Number(match[2]) } : null;
+  return RasokhShare.parse(location.hash.slice(1));
 }
 
 function updateContentLoginNotice() {
   const content = sharedContentFromHash();
   const notice = document.getElementById("contentLoginNotice");
   notice.hidden = !content;
-  notice.querySelector("span").textContent = content?.kind === "book" ? "الكتاب" : "الدرس";
+  notice.querySelector("span").textContent = RasokhShare.label(content?.kind);
   const query = content ? `?content=${content.kind}/${content.id}` : "";
   document.querySelector('#loginOverlay a[href$="#forgot"]').href = `index.html${query}#forgot`;
   document.querySelector('#loginOverlay a[href$="#register"]').href = `index.html${query}#register`;
@@ -913,8 +898,10 @@ function showLogin(message) {
   lesson = null;
   document.getElementById("lessonRoot").innerHTML = "";
   document.getElementById("bookRoot").innerHTML = "";
+  document.getElementById("testRoot").innerHTML = "";
   document.getElementById("sanadChain").innerHTML = "";
   closeViewer();
+  closeOverlay("testOverlay");
   updateContentLoginNotice();
   const box = document.getElementById("loginError");
   if (message) { box.textContent = message; box.style.display = "block"; }
@@ -985,6 +972,7 @@ async function loadCurriculum() {
     if (!viewed || viewed.status === "locked") viewStageId = null;
     renderSanad();
     renderCurriculum();
+    refreshSharedTest();
   } catch (err) {
     if (!handleAuthError(err)) {
       document.getElementById("curriculumRoot").innerHTML =
@@ -1109,11 +1097,11 @@ function renderSearch() {
     se.episodes.forEach(e => {
       if (RasokhSearch.matches(e.title, q)) found.push({ icon: e.done ? "✅" : "▶️", title: e.title, path: `${path} / ${se.name}`, href: `#lesson/${e.id}`, kind: "درس" });
       (e.tests || []).forEach(t => {
-        if (RasokhSearch.matches(t.title, q)) found.push({ icon: t.passed ? "✅" : "📝", title: t.title, path: `${path} / ${se.name} / ${e.title}`, href: `#lesson/${e.id}`, kind: "أسئلة درس" });
+        if (RasokhSearch.matches(t.title, q)) found.push({ icon: t.passed ? "✅" : "📝", title: t.title, path: `${path} / ${se.name} / ${e.title}`, href: `#test/${t.id}`, kind: "أسئلة درس" });
       });
     });
     se.books.forEach(b => { if (RasokhSearch.matches(b.title, q)) found.push({ icon: "📖", title: b.title, path: `${path} / ${se.name}`, href: `#book/${b.id}`, kind: "كتاب" }); });
-    se.tests.forEach(t => { if (RasokhSearch.matches(t.title, q)) found.push({ icon: t.passed ? "✅" : "📝", title: t.title, path: `${path} / ${se.name}`, href: place, kind: "اختبار" }); });
+    se.tests.forEach(t => { if (RasokhSearch.matches(t.title, q)) found.push({ icon: t.passed ? "✅" : "📝", title: t.title, path: `${path} / ${se.name}`, href: `#test/${t.id}`, kind: "اختبار" }); });
   })));
   document.getElementById("curriculumRoot").hidden = true;
   box.hidden = false;
@@ -1304,7 +1292,7 @@ async function markSeriesListened(series, button) {
 }
 
 // كارت الاختبار (في المنهج وفي صفحة الدرس)
-function testCtaElement(test) {
+function testCtaElement(test, { showTitle = true } = {}) {
   const tried = test.last_score !== null && test.last_score !== undefined;
   const cta = document.createElement("div");
   cta.className = "test-cta";
@@ -1314,9 +1302,10 @@ function testCtaElement(test) {
       ? `✓ ناجح — آخر نتيجة: ${test.last_score}%`
       : tried ? `آخر نتيجة: ${test.last_score}% — النجاح من ${test.pass_percent}%` : `لم يُؤدَّ بعد — النجاح من ${test.pass_percent}%`;
   cta.innerHTML = `
-    <div class="txt">${esc(test.title)}<small>${status}</small></div>
+    <div class="txt">${showTitle ? esc(test.title) : ""}<small>${status}</small></div>
     <div class="test-actions">
       ${test.has_result ? `<button class="tiny-btn outline" data-result>📄 نتيجتي</button>` : ""}
+      ${shareButton("test", test.id, test.title)}
       <button class="tiny-btn" data-start>${tried ? "إعادة الاختبار" : "بدء الاختبار"}</button>
     </div>
   `;
@@ -1357,16 +1346,19 @@ async function refreshProgressQuietly() {
     renderSanad();
     renderCurriculum();
     renderSearch();
+    refreshSharedTest();
     if (lesson) await loadLesson(lesson.id, { keepTab: true });
   } catch (err) { handleAuthError(err); }
 }
 
 /* ======================= الاختبار ======================= */
 const QTYPE_LABEL = { mcq: "اختيار من متعدد", true_false: "صح وغلط", fill: "أكمل", essay: "مقالي" };
+let testModalGeneration = 0;
 
 async function openTest(testId) {
   const overlay = document.getElementById("testOverlay");
   const body = document.getElementById("testModalBody");
+  const generation = ++testModalGeneration;
   body.innerHTML = `<p style="text-align:center; color:var(--ink-soft);">جارٍ تحميل الاختبار...</p>`;
   overlay.classList.add("show");
 
@@ -1374,14 +1366,16 @@ async function openTest(testId) {
   try {
     test = await apiFetch(`/tests/${testId}`);
   } catch (err) {
-    if (handleAuthError(err)) { overlay.classList.remove("show"); return; }
+    if (generation !== testModalGeneration || handleAuthError(err)) return;
     body.innerHTML = `<p style="color:var(--terracotta); text-align:center;">${esc(err.message)}</p>`;
     return;
   }
+  if (generation !== testModalGeneration) return;
 
   const hasEssay = test.questions.some(q => q.type === "essay");
   body.innerHTML = `
     <h2>${esc(test.title)}</h2>
+    ${shareButton("test", test.id, test.title)}
     <p style="font-size:.8rem; color:var(--ink-soft);">
       النجاح من ${test.pass_percent}%${hasEssay ? " · الأسئلة المقالية بيصححها المشرف، فنتيجتك النهائية هتظهر بعد التصحيح" : ""}
     </p>
@@ -1428,9 +1422,11 @@ async function openTest(testId) {
     submitBtn.textContent = "جارٍ التصحيح...";
     try {
       const result = await apiFetch(`/tests/${testId}/attempt`, { method: "POST", body: JSON.stringify({ answers }) });
-      showTestResult(test, result);
+      if (generation === testModalGeneration) await showTestResult(test, result);
+      else if (!(await afterProgress(result))) await refreshProgressQuietly();
     } catch (err) {
-      if (handleAuthError(err)) { overlay.classList.remove("show"); return; }
+      if (handleAuthError(err)) return;
+      if (generation !== testModalGeneration) return;
       toast(err.message);
       submitBtn.disabled = false;
       submitBtn.textContent = "تسليم الإجابات";
@@ -1475,16 +1471,18 @@ async function showTestResult(test, result) {
 async function openTestResult(testId) {
   const overlay = document.getElementById("testOverlay");
   const body = document.getElementById("testModalBody");
+  const generation = ++testModalGeneration;
   body.innerHTML = `<p style="text-align:center; color:var(--ink-soft);">جارٍ التحميل...</p>`;
   overlay.classList.add("show");
   let r;
   try {
     r = await apiFetch(`/tests/${testId}/result`);
   } catch (err) {
-    if (handleAuthError(err)) { overlay.classList.remove("show"); return; }
+    if (generation !== testModalGeneration || handleAuthError(err)) return;
     body.innerHTML = `<p style="color:var(--terracotta); text-align:center;">${esc(err.message)}</p>`;
     return;
   }
+  if (generation !== testModalGeneration) return;
   const pending = r.status === "pending";
   const pts = v => (v === null || v === undefined) ? "—" : String(Math.round(v * 10) / 10);
   body.innerHTML = `
@@ -1619,14 +1617,20 @@ async function openCertificate() {
 }
 
 /* ======================= أدوات عامة ======================= */
-function closeOverlay(id) { document.getElementById(id).classList.remove("show"); }
+function closeOverlay(id) {
+  document.getElementById(id).classList.remove("show");
+  if (id === "testOverlay") {
+    testModalGeneration++;
+    document.getElementById("testModalBody").innerHTML = "";
+  }
+}
 
 document.querySelectorAll("[data-close]").forEach(btn => {
   btn.addEventListener("click", () => closeOverlay(btn.dataset.close));
 });
 document.querySelectorAll(".overlay").forEach(ov => {
   ov.addEventListener("click", (e) => {
-    if (e.target === ov && ov.id !== "loginOverlay" && ov.id !== "loadingOverlay" && ov.id !== "genderOverlay") ov.classList.remove("show");
+    if (e.target === ov && ov.id !== "loginOverlay" && ov.id !== "loadingOverlay" && ov.id !== "genderOverlay") closeOverlay(ov.id);
   });
 });
 
@@ -1706,22 +1710,27 @@ async function route() {
   currentView = content?.kind || "curriculum";
   const lessonRoot = document.getElementById("lessonRoot");
   const bookRoot = document.getElementById("bookRoot");
+  const testRoot = document.getElementById("testRoot");
   lessonRoot.hidden = currentView !== "lesson";
   bookRoot.hidden = currentView !== "book";
+  testRoot.hidden = currentView !== "test";
   document.querySelector(".sanad-wrap").hidden = !!content;
   document.getElementById("curTools").hidden = !!content;
   document.getElementById("btnCertificate").hidden = !!content;
   closeViewer();
+  closeOverlay("testOverlay");
 
   if (currentView !== "lesson") {
     lesson = null;
     lessonRoot.innerHTML = "";
   }
   if (currentView !== "book") bookRoot.innerHTML = "";
+  if (currentView !== "test") testRoot.innerHTML = "";
   if (content) {
     renderSearch();
     if (content.kind === "lesson") await loadLesson(content.id);
-    else renderBook(content.id);
+    else if (content.kind === "book") renderBook(content.id);
+    else renderSharedTest(content.id);
     return;
   }
   document.title = "رسوخ | لوحة الطالب";
@@ -1747,6 +1756,47 @@ function findBook(id) {
     }
   }
   return null;
+}
+
+function findTest(id) {
+  for (const stage of curriculumData?.stages || []) {
+    for (const subject of stage.subjects) {
+      for (const series of subject.series) {
+        const seriesTest = series.tests.find(t => t.id === id);
+        if (seriesTest) return { test: seriesTest, stage, subject, series };
+        for (const episode of series.episodes) {
+          const test = episode.tests.find(t => t.id === id);
+          if (test) return { test, stage, subject, series, episode };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function renderSharedTest(id, { scroll = true } = {}) {
+  const root = document.getElementById("testRoot");
+  const result = findTest(id);
+  if (scroll) window.scrollTo(0, 0);
+  document.title = result ? `${result.test.title} | رسوخ` : "رسوخ | الاختبار";
+  if (!result) {
+    root.innerHTML = `<p class="panel-empty">الاختبار غير متاح أو في مرحلة لم تُفتح لك بعد.</p>
+      <p style="text-align:center;"><a href="#" class="nav-btn">→ رجوع للمنهج</a></p>`;
+    return;
+  }
+  const { test, stage, subject, series, episode } = result;
+  root.innerHTML = `
+    <nav class="crumbs" aria-label="مسار الاختبار">
+      <a href="#place/${stage.id}/${subject.id}/${series.id}">${esc(series.name)}</a>
+      ${episode ? `<span aria-hidden="true">/</span><a href="#lesson/${episode.id}">${esc(episode.title)}</a>` : ""}
+    </nav>
+    <h1>${esc(test.title)}</h1>`;
+  root.appendChild(testCtaElement(test, { showTitle: false }));
+}
+
+function refreshSharedTest() {
+  const content = sharedContentFromHash();
+  if (currentView === "test" && content?.kind === "test") renderSharedTest(content.id, { scroll: false });
 }
 
 function renderBook(id) {

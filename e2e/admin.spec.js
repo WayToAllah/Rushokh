@@ -153,6 +153,14 @@ test.describe("لوحة المشرف", () => {
       await page.reload();
       await page.locator('.tab-btn[data-tab="tests"]').click();
       await expect(card.getByText("ما معنى الإخلاص والصدق؟", { exact: false })).toBeVisible();
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, "share", { value: undefined });
+        Object.defineProperty(navigator, "clipboard", { value: { writeText: async url => { window.copiedShareUrl = url; } } });
+      });
+      await card.getByRole("button", { name: `مشاركة الاختبار: ${lessonTest.title}`, exact: true }).click();
+      expect(await page.evaluate(() => window.copiedShareUrl)).toBe(new URL(`/student.html#test/${lessonTest.id}`, page.url()).href);
+      await expect(page.getByRole("alertdialog")).toContainText("اتنسخ رابط المشاركة");
+      await page.getByRole("button", { name: "حسنًا" }).click();
     } finally {
       await request.delete(`/api/admin/content/series/${series.id}`, { headers });
     }

@@ -210,6 +210,74 @@ test.describe("صفحة الطالب", () => {
     await expect(page.locator("#bookRoot")).not.toContainText(lockedBook.title);
   });
 
+  test("مشاركة اختبار السلسلة والحلقة تفتح الاختبار المطلوب بعد الدخول وتحفظ نتيجة الطالب", async ({ page, browser, request }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { value: undefined });
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async url => { window.copiedShareUrl = url; } } });
+    });
+    const student = await openAsNewStudent(page, request);
+    const recipient = await apiRegister(request);
+    const curriculum = await (await request.get("/api/curriculum", { headers: { Authorization: `Bearer ${student.token}` } })).json();
+    const series = curriculum.stages[0].subjects[0].series[0];
+    const seriesTest = series.tests[0];
+    const episode = series.episodes[0];
+    const admin = await apiLogin(request, "admin@rasokh.test", "admin123");
+    const headers = { Authorization: `Bearer ${admin}` };
+    const created = await request.post("/api/admin/tests", { headers, data: { series_id: series.id, episode_id: episode.id, title: "اختبار مشاركة الحلقة" } });
+    expect(created.status()).toBe(201);
+    const episodeTest = await created.json();
+    const guest = await browser.newPage();
+    try {
+      const added = await request.post("/api/admin/tests/questions", { headers, data: { test_id: episodeTest.id, text: "الصدق من الأخلاق الحسنة", type: "true_false", correct: true } });
+      expect(added.status()).toBe(201);
+
+      await page.getByRole("button", { name: `مشاركة الاختبار: ${seriesTest.title}`, exact: true }).click();
+      const seriesUrl = await page.evaluate(() => window.copiedShareUrl);
+      expect(seriesUrl).toBe(new URL(`/student.html#test/${seriesTest.id}`, page.url()).href);
+      await guest.goto(seriesUrl);
+      await expect(guest.locator("#contentLoginNotice")).toContainText("الاختبار");
+      await expect(guest.locator("#testRoot")).toBeEmpty();
+      await guest.getByRole("link", { name: "أنشئ حساب جديد" }).click();
+      await guest.getByRole("link", { name: "تسجيل الدخول", exact: true }).click();
+      await expect(guest.locator("#contentLoginNotice")).toContainText("الاختبار");
+      await guest.locator("#loginEmail").fill(recipient.email);
+      await guest.locator("#loginPassword").fill(recipient.password);
+      await guest.getByRole("button", { name: "دخول", exact: true }).click();
+      await expect(guest.locator("#testRoot h1")).toHaveText(seriesTest.title);
+      await expect(guest).toHaveURL(seriesUrl);
+
+      await page.goto(`/student.html#lesson/${episode.id}`);
+      await page.getByRole("tab", { name: /أسئلة الدرس/ }).click();
+      await page.getByRole("button", { name: `مشاركة الاختبار: ${episodeTest.title}`, exact: true }).click();
+      const episodeUrl = await page.evaluate(() => window.copiedShareUrl);
+      expect(episodeUrl).toBe(new URL(`/student.html#test/${episodeTest.id}`, page.url()).href);
+      await guest.goto(episodeUrl);
+      await expect(guest.locator("#testRoot h1")).toHaveText(episodeTest.title);
+      await expect(guest.locator("#testRoot .crumbs")).toContainText(episode.title);
+      await guest.setViewportSize({ width: 390, height: 844 });
+      await expectNoHorizontalScroll(guest);
+      await guest.locator("#testRoot").getByRole("button", { name: "بدء الاختبار" }).click();
+      await expect(guest.locator("#testForm")).toContainText("الصدق من الأخلاق الحسنة");
+      await guest.locator("#testForm .opt-label", { hasText: /^\s*صح\s*$/ }).click();
+      await guest.locator("#testForm").getByRole("button", { name: "تسليم الإجابات" }).click();
+      await expect(guest.locator(".result-banner.pass")).toBeVisible();
+      await guest.locator("#closeTestBtn").click();
+      await expect(guest.locator("#testRoot")).toContainText("✓ ناجح");
+      await guest.reload();
+      await expect(guest.locator("#testRoot")).toContainText("✓ ناجح");
+
+      const tree = await (await request.get("/api/admin/content/tree", { headers })).json();
+      const lockedTest = tree[1].subjects.flatMap(subject => subject.series).flatMap(s => s.tests)[0];
+      await guest.goto(new URL(`/student.html#test/${lockedTest.id}`, guest.url()).href);
+      await expect(guest.locator("#testRoot")).toContainText("مرحلة لم تُفتح لك بعد");
+      await expect(guest.locator("#testRoot")).not.toContainText(lockedTest.title);
+      await expect(guest.locator("#testRoot").getByRole("button", { name: "بدء الاختبار" })).toHaveCount(0);
+    } finally {
+      await guest.close();
+      await request.delete(`/api/admin/tests/${episodeTest.id}`, { headers });
+    }
+  });
+
   test("شاشة الدخول في صفحة الطالب فيها رابط نسيت كلمة المرور، وبترفض الخانات الفاضية برسالة الموقع", async ({ page }) => {
     await page.goto("/student.html");
     await expect(page.locator("#loginOverlay")).toBeVisible();

@@ -477,6 +477,7 @@
 <script src="password-eye.js"></script>
 <script src="dialog.js"></script>
 <script src="forms.js"></script>
+<script src="share.js"></script>
 <script>
 const API_BASE = "/api"; // نسبي: يعمل محليًا وبعد النشر بدون تعديل
 
@@ -545,6 +546,8 @@ function showMsg(id, text, ok) {
   el.textContent = text;
   el.className = "msg " + (ok ? "ok" : "err");
 }
+
+RasokhShare.bind(() => RasokhDialog.alert("اتنسخ رابط المشاركة."));
 
 /* ======================= الخانات الناقصة أو الغلط ======================= */
 // رسالة بتصميم الموقع في صندوق الرسايل اللي فوق كل فورم، بدل فقاعة المتصفح (public/forms.js).
@@ -1457,6 +1460,7 @@ function renderTestsList(tree, tests) {
       <div class="test-card-head">
         <span class="muted">نسبة النجاح: ${esc(t.pass_percent)}%</span>
         <span class="actions">
+          <button type="button" class="btn small outline" data-share="test/${esc(t.id)}" data-share-title="${esc(t.title)}" aria-label="مشاركة الاختبار: ${esc(t.title)}">مشاركة</button>
           <button class="btn small outline" data-edit-test="${esc(t.id)}" title="تعديل">✏️ تعديل</button>
           <button class="btn danger small" data-del-test="${esc(t.id)}">🗑 حذف الاختبار</button>
         </span>
