@@ -295,16 +295,78 @@ test.describe("صفحة الطالب", () => {
     expect(await page.locator("#studentNameLbl img").count()).toBe(0);
   });
 
+  test("قائمة الحساب بتجمع الإعدادات وبتحفظ بيانات التواصل وحجم الخط", async ({ page, request }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const student = await openAsNewStudent(page, request, "محمد عبد الكريم");
+    const toggle = page.locator("#btnAccountMenu");
+    const menu = page.locator("#accountMenu");
+    await expect(toggle).toBeVisible();
+    await expect(page.locator("#studentAvatar")).toHaveText("مع");
+    await expect(menu).toBeHidden();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    for (const label of ["بيانات حسابي", "تقريري", "شهادة المرحلة", "تغيير كلمة المرور", "تسجيل خروج"]) {
+      await expect(menu.getByRole("button", { name: label, exact: true })).toBeVisible();
+    }
+    await expectNoHorizontalScroll(page);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(toggle).toBeFocused();
+    await toggle.click();
+    await menu.getByRole("button", { name: "أكبر", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-font-size", "extra-large");
+    await expectNoHorizontalScroll(page);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-font-size", "extra-large");
+    await toggle.click();
+    await expect(menu.getByRole("button", { name: "أكبر", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await menu.getByRole("button", { name: "بيانات حسابي", exact: true }).click();
+    await expect(menu).toBeHidden();
+    await expect(page.locator("#profileEmail")).toHaveText(student.email);
+    await expect(page.locator("#profileName")).toHaveText("محمد عبد الكريم");
+    await page.locator("#profilePhone").fill("01012345678");
+    await page.locator("#profileAge").fill("28");
+    await page.locator("#profileGovernorate").fill("الجيزة");
+    await page.locator("#profileAddress").fill("حي الدقي");
+    await page.getByRole("button", { name: "حفظ البيانات" }).click();
+    await expect(page.locator("#profileMsg")).toHaveText("تم حفظ بيانات الحساب.");
+    await page.locator('#profileOverlay [data-close="profileOverlay"]').click();
+    await page.reload();
+    await toggle.click();
+    await menu.getByRole("button", { name: "بيانات حسابي", exact: true }).click();
+    await expect(page.locator("#profilePhone")).toHaveValue("01012345678");
+    await expect(page.locator("#profileAge")).toHaveValue("28");
+    await expect(page.locator("#profileAddress")).toHaveValue("حي الدقي");
+    await expect(page.locator("#profileGovernorate")).toHaveValue("الجيزة");
+    await expectNoHorizontalScroll(page);
+    await page.locator('#profileOverlay [data-close="profileOverlay"]').click();
+    await toggle.click();
+    await menu.getByRole("button", { name: "تغيير كلمة المرور", exact: true }).click();
+    await expect(page.locator("#passwordOverlay")).toBeVisible();
+    await page.locator('#passwordOverlay [data-close="passwordOverlay"]').click();
+    await toggle.click();
+    await menu.getByRole("button", { name: "شهادة المرحلة", exact: true }).click();
+    await expect(page.locator("#certModalBody")).toContainText("التمهيدية");
+    await page.locator('#certOverlay [data-close="certOverlay"]').click();
+    await toggle.click();
+    await menu.getByRole("button", { name: "عادي", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-font-size", "normal");
+    await page.locator(".brand").click();
+    await expect(menu).toBeHidden();
+  });
+
   test("الخروج بنافذة بتصميم الموقع: إلغاء بيفضل، وخروج بيطلّع", async ({ page, request }) => {
     await openAsNewStudent(page, request);
     let nativeDialog = false;
     page.on("dialog", d => { nativeDialog = true; d.dismiss(); });
+    await page.locator("#btnAccountMenu").click();
     await page.locator("#btnLogout").click();
     const box = page.getByRole("alertdialog");
     await expect(box).toContainText("هل تريد تسجيل الخروج؟");
     await page.keyboard.press("Escape");
     await expect(box).toBeHidden();
     await expect(page).toHaveURL(/student\.html/);
+    await page.locator("#btnAccountMenu").click();
     await page.locator("#btnLogout").click();
     await page.getByRole("alertdialog").getByRole("button", { name: "خروج" }).click();
     await expect(page).toHaveURL(/index\.html/);
@@ -344,6 +406,7 @@ test.describe("تقرير الطالب", () => {
     await page.locator("#lessonListen").click();
     await expect(page.locator("#lessonListen")).toHaveText("✓ اتسمعت");
     await page.locator(".crumbs a").first().click();
+    await page.locator("#btnAccountMenu").click();
     await page.locator("#btnReport").click();
     const card = page.locator(".series-progress").filter({ has: page.getByText(seriesName, { exact: true }) });
     const progress = card.getByRole("progressbar", { name: seriesName });

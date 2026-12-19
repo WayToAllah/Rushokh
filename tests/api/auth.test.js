@@ -202,6 +202,36 @@ describe("الجلسات (التوكن)", () => {
   });
 });
 
+describe("بيانات حساب الطالب", () => {
+  it("الطالب بيقرأ بياناته ويعدل بيانات التواصل فقط، من غير الوصول لحساب غيره", async () => {
+    const s = await app.newStudent({ full_name: "صاحب الحساب", gender: "male" });
+    const other = await app.newStudent({ full_name: "طالب آخر", phone: "0111" });
+    const admin = await app.adminToken();
+    assert.equal((await app.call("GET", "/account/me")).status, 401);
+    assert.equal((await app.call("GET", "/account/me", { token: admin })).status, 403);
+    const initial = await app.call("GET", "/account/me", { token: s.token });
+    assert.equal(initial.status, 200);
+    assert.equal(initial.data.full_name, "صاحب الحساب");
+    assert.equal(initial.data.email, s.email);
+    assert.equal(initial.data.password_hash, undefined);
+    assert.equal((await app.call("PATCH", "/account/me", { token: s.token, body: { age: 121, phone: "123" } })).status, 400);
+    assert.equal((await app.call("PATCH", "/account/me", { token: s.token, body: { phone: "  " } })).status, 400);
+    const update = await app.call("PATCH", "/account/me", { token: s.token, body: {
+      phone: " 0109 ", age: 28, address: "الدقي", governorate: "الجيزة", full_name: "اسم مختلف", email: other.email, id: other.id,
+    } });
+    assert.equal(update.status, 200);
+    assert.equal(update.data.phone, "0109");
+    assert.equal(update.data.age, 28);
+    assert.equal(update.data.address, "الدقي");
+    assert.equal(update.data.governorate, "الجيزة");
+    assert.equal(update.data.full_name, "صاحب الحساب");
+    assert.equal(update.data.email, s.email);
+    const persisted = await app.call("GET", "/account/me", { token: s.token });
+    assert.deepEqual(persisted.data, update.data);
+    assert.equal((await app.call("GET", "/account/me", { token: other.token })).data.phone, "0111");
+  });
+});
+
 describe("كلمة مرور الطالب", () => {
 
   it("الطالب بيغيّر كلمة مروره بالحالية الصح بس", async () => {

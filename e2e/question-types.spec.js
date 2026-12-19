@@ -83,6 +83,7 @@ test("اختبار بأنواع أسئلة مختلفة وتصحيح المقا�
   await expect(cta).toContainText("قيد التصحيح");
 
   // ---------- المشرف بيصحح ----------
+  await page.locator("#btnAccountMenu").click();
   await page.locator("#btnLogout").click();
   await page.getByRole("button", { name: "خروج", exact: true }).click();
   await loginViaUi(page, "admin@rasokh.test", "admin123");

@@ -302,4 +302,4 @@ router.post("/login", login(["admin", "student"], "البريد الإلكترو
 // دخول المشرف بس (متساب للسكريبتات والاختبارات)
 router.post("/admin-login", login(["admin"], "بيانات دخول المشرف غير صحيحة."));
 
-module.exports = { GENDERS, router, MIN_PASSWORD };
+module.exports = { GENDERS, router, MIN_PASSWORD, cleanText };

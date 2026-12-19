@@ -1,13 +1,50 @@
 // routes/account.js
-// حساب الطالب: تغيير كلمة المرور.
+// حساب الطالب: بياناته الشخصية وتغيير كلمة المرور.
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const db = require("../db/database");
 const { requireAuth, requireRole } = require("../middleware/auth");
-const { MIN_PASSWORD, GENDERS } = require("./auth");
+const { MIN_PASSWORD, GENDERS, cleanText } = require("./auth");
 
 const router = express.Router();
 router.use(requireAuth, requireRole("student"));
+
+function studentProfile(id) {
+  return db.prepare(`SELECT full_name, email, phone, age, gender, address, governorate FROM students WHERE id = ?`).get(id);
+}
+
+router.get("/me", (req, res) => {
+  res.set("Cache-Control", "no-store").json(studentProfile(req.user.id));
+});
+
+// الطالب يقدر يحدّث بيانات التواصل والعمر في حسابه هو فقط.
+router.patch("/me", (req, res) => {
+  const body = req.body || {};
+  const updates = {};
+  const textFields = [
+    ["phone", 30, "رقم الهاتف مطلوب."],
+    ["address", 200, "العنوان مطلوب."],
+    ["governorate", 100, "المحافظة مطلوبة."],
+  ];
+  for (const [field, max, error] of textFields) {
+    if (!Object.hasOwn(body, field)) continue;
+    const value = cleanText(body[field], max);
+    if (!value) return res.status(400).json({ error });
+    updates[field] = value;
+  }
+  if (Object.hasOwn(body, "age")) {
+    const age = typeof body.age === "string" || typeof body.age === "number" ? Number(body.age) : NaN;
+    if (!Number.isInteger(age) || age < 5 || age > 120) {
+      return res.status(400).json({ error: "العمر مطلوب، ويجب أن يكون رقمًا صحيحًا من 5 إلى 120 سنة." });
+    }
+    updates.age = age;
+  }
+  const fields = Object.keys(updates);
+  if (!fields.length) return res.status(400).json({ error: "لا توجد بيانات قابلة للتعديل." });
+  db.prepare(`UPDATE students SET ${fields.map(field => `${field} = ?`).join(", ")} WHERE id = ?`)
+    .run(...fields.map(field => updates[field]), req.user.id);
+  res.set("Cache-Control", "no-store").json(studentProfile(req.user.id));
+});
 
 router.post("/password", (req, res) => {
   const { current_password, new_password } = req.body;

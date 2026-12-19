@@ -74,6 +74,7 @@ test("صفحة الدرس بتبويباتها واختبار الحلقة وا�
   await expect(page.locator("#noteText")).toHaveValue("أراجع شروط النية");
 
   // ---------- المشرف يرد من تبويب المناقشات ----------
+  await page.locator("#btnAccountMenu").click();
   await page.locator("#btnLogout").click();
   await page.getByRole("button", { name: "خروج", exact: true }).click();
   await loginViaUi(page, "admin@rasokh.test", "admin123");

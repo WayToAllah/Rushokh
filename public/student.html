@@ -26,6 +26,8 @@
   *{box-sizing:border-box;}
   [hidden]{display:none !important;}
   html{scroll-behavior:smooth;}
+  html[data-font-size="large"]{font-size:112.5%;}
+  html[data-font-size="extra-large"]{font-size:125%;}
   body{
     margin:0;
     background:var(--bg);
@@ -71,25 +73,34 @@
     color:#C9BFA0;
     font-weight:400;
   }
-  .student-info{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
-  .student-name{font-weight:600; font-size:.95rem;}
-  .pill-btn{
-    background:transparent;
-    border:1px solid #3F615A;
-    color:var(--bg-raised);
-    padding:8px 14px;
-    border-radius:999px;
-    font-size:.85rem;
-    transition:all .18s ease;
+  .student-info{position:relative; min-width:0; max-width:100%;}
+  .account-toggle{display:flex; align-items:center; gap:10px; max-width:min(280px, 100%); color:var(--bg-raised); background:rgba(255,255,255,.05); border:1px solid #3F615A; border-radius:999px; padding:5px 9px 5px 12px; text-align:start;}
+  .account-toggle:hover, .account-toggle[aria-expanded="true"]{border-color:var(--gold); background:#173F3A;}
+  .account-avatar{display:grid; place-items:center; width:40px; height:40px; flex:none; border-radius:50%; background:var(--gold-light); color:var(--teal-900); font-weight:700; font-size:.92rem;}
+  .account-name{min-width:0; display:flex; flex-direction:column; gap:1px;}
+  .student-name{font-weight:600; font-size:.85rem; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;}
+  .account-name small{font-size:.68rem; color:#D6CBB4;}
+  .account-chevron{color:var(--gold-light); flex:none; font-size:.85rem;}
+  .account-toggle[aria-expanded="true"] .account-chevron{transform:rotate(180deg);}
+  .account-menu{position:absolute; inset-inline-end:0; top:calc(100% + 10px); width:min(310px, calc(100vw - 28px)); max-height:calc(100dvh - 95px); overflow:auto; padding:8px; background:var(--bg-raised); color:var(--ink); border:1px solid var(--line); border-radius:14px; box-shadow:0 14px 35px rgba(14,51,47,.23);}
+  .account-menu h2{font-size:1.08rem; color:var(--teal-900); margin:6px 10px;}
+  .account-menu .account-option{display:flex; align-items:center; gap:10px; width:100%; text-align:start; border:0; background:transparent; color:var(--ink); border-radius:8px; padding:10px; font-size:.85rem; font-weight:500;}
+  .account-menu .account-option:hover{background:var(--line-soft);}
+  .account-menu .account-option .account-icon{width:28px; height:28px; flex:none; display:grid; place-items:center; background:var(--line-soft); border-radius:7px;}
+  .account-menu .account-option.logout{color:var(--terracotta);}
+  .account-font{border-top:1px solid var(--line-soft); border-bottom:1px solid var(--line-soft); padding:10px; margin:4px 0;}
+  .account-font-label{display:block; font-size:.82rem; font-weight:600; margin-bottom:7px;}
+  .account-font-options{display:flex; gap:5px;}
+  .account-font-options button{flex:1; min-width:0; color:var(--teal-900); background:var(--bg); border:1px solid var(--line); border-radius:7px; padding:6px 4px; font-size:.76rem; white-space:nowrap;}
+  .account-font-options button[aria-pressed="true"]{background:var(--teal-700); border-color:var(--teal-700); color:white;}
+  @media (max-width:640px){
+    .topbar{flex-wrap:nowrap; gap:8px; padding:10px 14px;}
+    .brand{min-width:0; flex:none;}
+    .brand small{display:none;}
+    .student-info{max-width:calc(100% - 82px);}
+    .account-toggle{gap:7px; max-width:min(230px, 100%);}
+    .account-avatar{width:35px; height:35px;}
   }
-  .pill-btn:hover{background:#173F3A; border-color:var(--gold);}
-  .pill-btn.solid{
-    background:var(--gold);
-    border-color:var(--gold);
-    color:#26200F;
-    font-weight:600;
-  }
-  .pill-btn.solid:hover{background:var(--gold-light);}
 
   /* ===== Sanad chain (stage progression) ===== */
   .sanad-wrap{
@@ -482,6 +493,14 @@
   .pw-msg{ font-size:.85rem; margin-bottom:10px; display:none; padding:8px 10px; border-radius:8px; }
   .pw-msg.ok{ display:block; background:rgba(124,150,131,.18); color:var(--teal-900); }
   .pw-msg.err{ display:block; background:rgba(168,80,58,.1); color:var(--terracotta); }
+  .profile-details{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--bg);}
+  .profile-details > div{min-width:0;}
+  .profile-details .profile-email{grid-column:1 / -1;}
+  .profile-details dt{font-size:.75rem; color:var(--ink-soft);}
+  .profile-details dd{margin:3px 0 0; overflow-wrap:anywhere; font-size:.88rem; font-weight:600;}
+  .profile-fields{display:grid; grid-template-columns:1fr 1fr; gap:0 10px;}
+  .profile-fields > div{min-width:0;}
+  .profile-fields .profile-wide{grid-column:1 / -1;}
   .viewer-foot{ font-size:.75rem; color:var(--ink-soft); margin:10px 0 0; }
   .viewer-foot a{ color:var(--teal-700); }
 
@@ -604,11 +623,28 @@
 
 <header class="topbar">
   <div class="brand"><span data-logo>رسوخ</span> <small>أكاديمية العلم الشرعي</small></div>
-  <div class="student-info">
-    <span class="student-name" id="studentNameLbl"></span>
-    <button class="pill-btn solid" id="btnReport">📊 تقريري</button>
-    <button class="pill-btn" id="btnPassword">🔒 كلمة المرور</button>
-    <button class="pill-btn" id="btnLogout">تسجيل خروج</button>
+  <div class="student-info" id="studentInfo" hidden>
+    <button type="button" class="account-toggle" id="btnAccountMenu" aria-expanded="false" aria-controls="accountMenu" aria-label="إعدادات الحساب">
+      <span class="account-avatar" id="studentAvatar" aria-hidden="true">👤</span>
+      <span class="account-name"><span class="student-name" id="studentNameLbl">حسابي</span><small>إعدادات الحساب</small></span>
+      <span class="account-chevron" aria-hidden="true">▾</span>
+    </button>
+    <div class="account-menu" id="accountMenu" hidden>
+      <h2>حسابي</h2>
+      <button type="button" class="account-option" id="btnProfile" data-account-action><span class="account-icon" aria-hidden="true">👤</span>بيانات حسابي</button>
+      <button type="button" class="account-option" id="btnReport" data-account-action><span class="account-icon" aria-hidden="true">📊</span>تقريري</button>
+      <button type="button" class="account-option" id="btnMenuCertificate" data-account-action><span class="account-icon" aria-hidden="true">🏆</span>شهادة المرحلة</button>
+      <button type="button" class="account-option" id="btnPassword" data-account-action><span class="account-icon" aria-hidden="true">🔒</span>تغيير كلمة المرور</button>
+      <div class="account-font" role="group" aria-labelledby="fontSizeLabel">
+        <span class="account-font-label" id="fontSizeLabel">حجم الخط</span>
+        <div class="account-font-options">
+          <button type="button" data-font-size="normal" aria-pressed="true">عادي</button>
+          <button type="button" data-font-size="large" aria-pressed="false">كبير</button>
+          <button type="button" data-font-size="extra-large" aria-pressed="false">أكبر</button>
+        </div>
+      </div>
+      <button type="button" class="account-option logout" id="btnLogout" data-account-action><span class="account-icon" aria-hidden="true">↪</span>تسجيل خروج</button>
+    </div>
   </div>
 </header>
 
@@ -698,6 +734,30 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<!-- بيانات حساب الطالب -->
+<div class="overlay" id="profileOverlay">
+  <div class="modal" style="max-width:480px;" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+    <button class="modal-close" data-close="profileOverlay" aria-label="إغلاق">✕</button>
+    <h2 id="profileTitle">بيانات حسابي</h2>
+    <p class="lesson-meta" id="profileLoading">جارٍ تحميل بيانات الحساب...</p>
+    <div id="profileMsg" class="pw-msg" role="status"></div>
+    <form id="profileForm" hidden>
+      <dl class="profile-details">
+        <div><dt>الاسم</dt><dd id="profileName"></dd></div>
+        <div><dt>النوع</dt><dd id="profileGender"></dd></div>
+        <div class="profile-email"><dt>البريد الإلكتروني</dt><dd id="profileEmail"></dd></div>
+      </dl>
+      <div class="profile-fields">
+        <div><label class="pw-label" for="profilePhone">رقم الهاتف</label><input class="pw-input" type="tel" id="profilePhone" required maxlength="30" autocomplete="tel"></div>
+        <div><label class="pw-label" for="profileAge">العمر</label><input class="pw-input" type="number" id="profileAge" required min="5" max="120" step="1"></div>
+        <div class="profile-wide"><label class="pw-label" for="profileGovernorate">المحافظة</label><input class="pw-input" type="text" id="profileGovernorate" required maxlength="100" autocomplete="address-level1"></div>
+        <div class="profile-wide"><label class="pw-label" for="profileAddress">العنوان</label><input class="pw-input" type="text" id="profileAddress" required maxlength="200" autocomplete="street-address"></div>
+      </div>
+      <button class="tiny-btn" type="submit" style="width:100%; padding:12px; font-size:.9rem;">حفظ البيانات</button>
+    </form>
+  </div>
+</div>
+
 <!-- نافذة تغيير كلمة المرور -->
 <div class="overlay" id="passwordOverlay">
   <div class="modal" style="max-width:400px;">
@@ -759,6 +819,7 @@ RasokhForms.guard(document.getElementById("passwordForm"), message => {
   box.textContent = message;
   box.className = "pw-msg err";
 });
+RasokhForms.guard(document.getElementById("profileForm"), message => showProfileMessage(message, false));
 
 /* ======================= أدوات الأمان ======================= */
 // أي نص جاي من السيرفر (أسماء، عناوين، أسئلة...) لازم يعدّي على esc قبل ما يتحط في HTML
@@ -868,6 +929,49 @@ function toast(msg) {
   toast._t = setTimeout(() => t.classList.remove("show"), 5000);
 }
 
+/* ======================= قائمة حساب الطالب ======================= */
+const accountToggle = document.getElementById("btnAccountMenu");
+const accountMenu = document.getElementById("accountMenu");
+const studentInfo = document.getElementById("studentInfo");
+
+function setStudentName(name) {
+  const studentName = document.getElementById("studentNameLbl");
+  studentName.textContent = name || "حسابي";
+  studentName.title = name || "";
+  const initials = String(name || "").trim().split(/\s+/).slice(0, 2)
+    .map(part => Array.from(part)[0] || "").join("");
+  document.getElementById("studentAvatar").textContent = initials || "👤";
+  studentInfo.hidden = !authToken;
+}
+
+function setAccountMenu(open, restoreFocus = false) {
+  accountMenu.hidden = !open;
+  accountToggle.setAttribute("aria-expanded", String(open));
+  if (restoreFocus && !studentInfo.hidden) accountToggle.focus();
+}
+accountToggle.addEventListener("click", () => setAccountMenu(accountMenu.hidden));
+accountMenu.addEventListener("click", event => {
+  if (event.target.closest("[data-account-action]")) setAccountMenu(false, true);
+}, true);
+document.addEventListener("click", event => {
+  if (!accountMenu.hidden && !studentInfo.contains(event.target)) setAccountMenu(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !accountMenu.hidden) setAccountMenu(false, true);
+});
+
+const fontOptions = accountMenu.querySelectorAll("button[data-font-size]");
+function applyFontSize(size) {
+  if (!["normal", "large", "extra-large"].includes(size)) size = "normal";
+  document.documentElement.dataset.fontSize = size;
+  fontOptions.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.fontSize === size)));
+}
+try { applyFontSize(localStorage.getItem("rasokh_font_size")); } catch (e) { applyFontSize("normal"); }
+fontOptions.forEach(button => button.addEventListener("click", () => {
+  applyFontSize(button.dataset.fontSize);
+  try { localStorage.setItem("rasokh_font_size", button.dataset.fontSize); } catch (e) {}
+}));
+
 function shareButton(kind, id, title) {
   const label = `مشاركة ${RasokhShare.label(kind)}`;
   return `<button type="button" class="tiny-btn outline" data-share="${kind}/${id}" data-share-title="${esc(title)}"
@@ -902,6 +1006,9 @@ function showLogin(message) {
   document.getElementById("sanadChain").innerHTML = "";
   closeViewer();
   closeOverlay("testOverlay");
+  closeOverlay("profileOverlay");
+  setAccountMenu(false);
+  setStudentName("");
   updateContentLoginNotice();
   const box = document.getElementById("loginError");
   if (message) { box.textContent = message; box.style.display = "block"; }
@@ -935,7 +1042,7 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
       localStorage.setItem("rasokh_token", data.token);
       localStorage.setItem("rasokh_role", "student");
     } catch (e) {}
-    document.getElementById("studentNameLbl").textContent = data.student.full_name;
+    setStudentName(data.student.full_name);
     document.getElementById("loginOverlay").classList.remove("show");
     viewStageId = null;
     await loadCurriculum();
@@ -966,7 +1073,7 @@ async function loadCurriculum() {
   document.getElementById("loadingOverlay").classList.add("show");
   try {
     curriculumData = await apiFetch("/curriculum");
-    document.getElementById("studentNameLbl").textContent = curriculumData.student_name;
+    setStudentName(curriculumData.student_name);
     if (!curriculumData.gender) document.getElementById("genderOverlay").classList.add("show");
     const viewed = curriculumData.stages.find(s => s.id === viewStageId);
     if (!viewed || viewed.status === "locked") viewStageId = null;
@@ -1343,6 +1450,7 @@ async function updateBookPage(book, rawValue) {
 async function refreshProgressQuietly() {
   try {
     curriculumData = await apiFetch("/curriculum");
+    setStudentName(curriculumData.student_name);
     renderSanad();
     renderCurriculum();
     renderSearch();
@@ -1623,6 +1731,13 @@ function closeOverlay(id) {
     testModalGeneration++;
     document.getElementById("testModalBody").innerHTML = "";
   }
+  if (id === "profileOverlay") {
+    profileGeneration++;
+    profileForm.reset();
+    profileForm.hidden = true;
+    ["profileName", "profileGender", "profileEmail"].forEach(id => { document.getElementById(id).textContent = ""; });
+    if (authToken && !studentInfo.hidden) accountToggle.focus({ preventScroll: true });
+  }
 }
 
 document.querySelectorAll("[data-close]").forEach(btn => {
@@ -1644,10 +1759,83 @@ document.addEventListener("keydown", (e) => {
 
 document.getElementById("btnReport").addEventListener("click", openReport);
 
+/* ======================= بيانات الحساب ======================= */
+const profileForm = document.getElementById("profileForm");
+const profileLoading = document.getElementById("profileLoading");
+const profileSubmit = profileForm.querySelector('button[type="submit"]');
+let profileGeneration = 0;
+
+function showProfileMessage(message, ok) {
+  const status = document.getElementById("profileMsg");
+  status.textContent = message;
+  status.className = message ? `pw-msg ${ok ? "ok" : "err"}` : "pw-msg";
+}
+
+function renderProfile(profile) {
+  document.getElementById("profileName").textContent = profile.full_name;
+  document.getElementById("profileEmail").textContent = profile.email;
+  document.getElementById("profileGender").textContent = profile.gender === "male" ? "ذكر" : profile.gender === "female" ? "أنثى" : "غير محدد";
+  document.getElementById("profilePhone").value = profile.phone ?? "";
+  document.getElementById("profileAge").value = profile.age ?? "";
+  document.getElementById("profileAddress").value = profile.address ?? "";
+  document.getElementById("profileGovernorate").value = profile.governorate ?? "";
+  profileForm.hidden = false;
+}
+
+document.getElementById("btnProfile").addEventListener("click", async () => {
+  const generation = ++profileGeneration;
+  profileForm.hidden = true;
+  profileForm.reset();
+  profileForm.querySelectorAll(".invalid").forEach(input => input.classList.remove("invalid"));
+  profileSubmit.disabled = false;
+  showProfileMessage("");
+  profileLoading.hidden = false;
+  const overlay = document.getElementById("profileOverlay");
+  overlay.classList.add("show");
+  overlay.querySelector(".modal-close").focus();
+  try {
+    const profile = await apiFetch("/account/me");
+    if (generation !== profileGeneration) return;
+    renderProfile(profile);
+  } catch (err) {
+    if (generation !== profileGeneration || handleAuthError(err)) return;
+    showProfileMessage(err.message, false);
+  } finally {
+    if (generation === profileGeneration) profileLoading.hidden = true;
+  }
+});
+
+profileForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const generation = profileGeneration;
+  profileSubmit.disabled = true;
+  showProfileMessage("");
+  try {
+    const profile = await apiFetch("/account/me", {
+      method: "PATCH",
+      body: JSON.stringify({
+        phone: document.getElementById("profilePhone").value.trim(),
+        age: document.getElementById("profileAge").valueAsNumber,
+        address: document.getElementById("profileAddress").value.trim(),
+        governorate: document.getElementById("profileGovernorate").value.trim(),
+      }),
+    });
+    if (generation !== profileGeneration) return;
+    renderProfile(profile);
+    showProfileMessage("تم حفظ بيانات الحساب.", true);
+  } catch (err) {
+    if (generation !== profileGeneration || handleAuthError(err)) return;
+    showProfileMessage(err.message, false);
+  } finally {
+    if (generation === profileGeneration) profileSubmit.disabled = false;
+  }
+});
+
 document.getElementById("btnPassword").addEventListener("click", () => {
   document.getElementById("passwordForm").reset();
   document.getElementById("pwMsg").className = "pw-msg";
   document.getElementById("passwordOverlay").classList.add("show");
+  document.getElementById("pwCurrent").focus();
 });
 document.getElementById("passwordForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1670,6 +1858,7 @@ document.getElementById("passwordForm").addEventListener("submit", async (e) => 
   }
 });
 document.getElementById("btnCertificate").addEventListener("click", openCertificate);
+document.getElementById("btnMenuCertificate").addEventListener("click", openCertificate);
 
 /* ======================= صفحة الدرس (#lesson/رقم) ======================= */
 // الدرس بيفتح في صفحة لوحده: الفيديو فوق، وتحته تبويبات الملخص وأسئلة الدرس والمناقشة وملاحظاتي.
@@ -1719,6 +1908,7 @@ async function route() {
   document.getElementById("btnCertificate").hidden = !!content;
   closeViewer();
   closeOverlay("testOverlay");
+  setAccountMenu(false);
 
   if (currentView !== "lesson") {
     lesson = null;
@@ -2151,6 +2341,7 @@ document.addEventListener("visibilitychange", () => {
   refreshProgressQuietly();
 });
 if (authToken) {
+  studentInfo.hidden = false;
   document.getElementById("loginOverlay").classList.remove("show");
   loadCurriculum().then(route);
 } else {
