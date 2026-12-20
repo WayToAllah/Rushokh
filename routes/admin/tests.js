@@ -142,6 +142,17 @@ router.delete("/:id", (req, res) => {
   res.json({ ok: true });
 });
 
+function insertQuestion(test_id, qText, q, order) {
+  const questionId = Number(db.prepare(
+    `INSERT INTO questions (test_id, text, type, points, answer_key, order_index) VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(test_id, qText, q.type, q.points, q.answer_key, order).lastInsertRowid);
+  const ins = db.prepare(`INSERT INTO options (question_id, text, is_correct) VALUES (?, ?, ?)`);
+  q.options.forEach(o => ins.run(questionId, o.text, o.is_correct ? 1 : 0));
+  return questionId;
+}
+
+require('./lesson-import')(router, cleanQuestion, insertQuestion);
+
 // ---------- إضافة سؤال (أي نوع) ----------
 // body: { test_id, text, type, points, options | correct | accepted_answers | model_answer }
 router.post("/questions", (req, res) => {
@@ -154,11 +165,7 @@ router.post("/questions", (req, res) => {
   const order = db.prepare(`SELECT COALESCE(MAX(order_index), -1) + 1 AS n FROM questions WHERE test_id = ?`).get(test_id).n;
   db.exec("BEGIN");
   try {
-    const questionId = Number(db.prepare(
-      `INSERT INTO questions (test_id, text, type, points, answer_key, order_index) VALUES (?, ?, ?, ?, ?, ?)`
-    ).run(test_id, qText, q.type, q.points, q.answer_key, order).lastInsertRowid);
-    const ins = db.prepare(`INSERT INTO options (question_id, text, is_correct) VALUES (?, ?, ?)`);
-    q.options.forEach(o => ins.run(questionId, o.text, o.is_correct ? 1 : 0));
+    const questionId = insertQuestion(test_id, qText, q, order);
     db.exec("COMMIT");
     res.status(201).json({ id: questionId });
   } catch (err) {

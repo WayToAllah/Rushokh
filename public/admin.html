@@ -208,6 +208,7 @@
 
 <nav class="tabs" id="tabsNav">
   <button class="tab-btn active" data-tab="content-manage">إدارة المحتوى</button>
+  <button class="tab-btn" data-tab="lesson-import">استيراد من ChatGPT</button>
   <button class="tab-btn" data-tab="content-view">عرض المحتوى</button>
   <button class="tab-btn" data-tab="tests">الاختبارات</button>
   <button class="tab-btn" data-tab="reviews">التصحيح <span class="tab-badge" id="reviewsBadge" hidden></span></button>
@@ -320,6 +321,45 @@
 </section>
 
 <!-- ======================= تبويب: عرض المحتوى ======================= -->
+<section class="tab-panel" id="tab-lesson-import">
+  <div class="grid-2">
+    <div class="panel-card" style="min-width:0">
+      <h3>١. جهّز الدرس في ChatGPT</h3>
+      <p class="hint">انسخ التعليمات وابعتها في ChatGPT مع ملف الدرس أو تفريغه. رسوخ مش بيبعت أي بيانات لـ ChatGPT.</p>
+      <label for="importSeries">السلسلة</label>
+      <select id="importSeries"></select>
+      <label for="importEpisode">الحلقة</label>
+      <select id="importEpisode"></select>
+      <div id="importNew">
+        <label for="importUrl">رابط الحلقة الجديدة (اختياري)</label>
+        <input id="importUrl" dir="ltr" type="url" placeholder="https://">
+      </div>
+      <p class="hint" id="importExisting" hidden>هنحتفظ بعنوان الحلقة ورابطها. الاستيراد متاح للحلقات اللي من غير ملخص مكتوب ومن غير اختبار.</p>
+      <label for="importCount">عدد الأسئلة المطلوب من ChatGPT</label>
+      <input id="importCount" type="number" min="1" max="100" value="10">
+      <button class="btn" id="copyPrompt">نسخ تعليمات تجهيز الدرس</button>
+      <div id="msg-copy" class="msg" role="status"></div>
+      <textarea id="manualPrompt" aria-label="تعليمات للنسخ اليدوي" rows="6" readonly hidden></textarea>
+    </div>
+    <div class="panel-card" style="min-width:0">
+      <h3>٢. استورد رد ChatGPT</h3>
+      <p class="hint">الصق الرد كامل بصيغة JSON. تقدر تعدّل النص هنا وتعاينه تاني قبل النشر.</p>
+      <label for="importReply">رد ChatGPT</label>
+      <textarea id="importReply" dir="ltr" rows="9" spellcheck="false" placeholder='{ "title": "…", "summary": "…", "questions": […] }'></textarea>
+      <label for="importPass">نسبة نجاح الاختبار (%)</label>
+      <input type="number" min="1" max="100" id="importPass" value="60">
+      <button class="btn" id="previewImport">معاينة الدرس والاختبار</button>
+      <div class="msg" id="msg-import" role="status"></div>
+    </div>
+  </div>
+  <div id="importReview" class="panel-card" hidden style="overflow-wrap:anywhere">
+    <h3>٣. راجع المحتوى قبل النشر</h3>
+    <div id="importDetails"></div>
+    <p class="hint">راجع النصوص والإجابات مع مصدر الدرس. بعد النشر هيظهر المحتوى للطلاب وهيحتاجوا ينجحوا في الاختبار لإتمام الحلقة.</p>
+    <button class="btn" id="publishImport">نشر الدرس والاختبار</button>
+    <div class="msg" id="msg-publish" role="status"></div>
+  </div>
+</section>
 <section class="tab-panel" id="tab-content-view">
   <div class="panel-card">
     <h3>الشجرة الكاملة للمحتوى</h3>
@@ -478,6 +518,7 @@
 <script src="dialog.js"></script>
 <script src="forms.js"></script>
 <script src="share.js"></script>
+<script src="lesson-import.js"></script>
 <script>
 const API_BASE = "/api"; // نسبي: يعمل محليًا وبعد النشر بدون تعديل
 
@@ -634,6 +675,7 @@ function populateTestAndQuestionSelects(tree, tests) {
   if (keepSeries) document.getElementById("testSeries").value = keepSeries;
   episodesBySeries = {};
   tree.forEach(stage => stage.subjects.forEach(subj => subj.series.forEach(s => { episodesBySeries[s.id] = s.episodes; })));
+  lessonImporter.populate(seriesOpts);
   fillTestEpisodes();
   fillEpisodeNumber();
   const keepEpSeries = document.getElementById("episodeSeries").value;

@@ -14,6 +14,40 @@ after(() => app.close());
 const as = (method, path, body) => app.call(method, "/admin/tests" + path, { token: admin, body });
 const options = (correctIndex, n = 3) => Array.from({ length: n }, (_, i) => ({ text: `خيار ${i + 1}`, is_correct: i === correctIndex }));
 
+describe("استيراد درس", () => {
+  it("المعاينة لا تنشر، والحفظ يربط الأسئلة ويمنع التكرار", async () => {
+    const lesson = { title: "درس مستورد", summary: "الملخص", questions: [
+      { type: "mcq", text: "الأول", options: options(1) },
+      { type: "fill", text: "أكمل", accepted_answers: ["إجابة"] },
+      { type: "essay", text: "اشرح", model_answer: "النموذج" },
+      { type: "true_false", text: "عبارة", correct: false }
+    ] };
+    const send = extra => as("POST", "/lesson-import", { series_id: seriesId, pass_percent: 75, lesson, ...extra });
+    assert.equal((await send()).status, 200);
+    const result = await send({ publish: true });
+    assert.equal(result.status, 201);
+    const test = (await as("GET", "")).data.find(t => t.id === result.data.testId);
+    assert.equal(test.episode_id, result.data.episodeId);
+    assert.equal(test.pass_percent, 75);
+    assert.deepEqual(test.questions.map(q => q.type), lesson.questions.map(q => q.type));
+    assert.equal(test.questions[3].options[1].is_correct, 1);
+    assert.equal((await send({ publish: true })).status, 400);
+  });
+
+  it("يرفض السؤال الغلط ويحافظ على بيانات الحلقة الموجودة", async () => {
+    const id = Number(app.db.prepare("INSERT INTO episodes(series_id,title,order_index) VALUES(?,?,?)").run(seriesId, "قديم", 999).lastInsertRowid);
+    const lesson = { title: "جديد", summary: "ملخص", questions: [{ type: "true_false", text: "عبارة", correct: "false" }] };
+    const send = () => as("POST", "/lesson-import", { series_id: seriesId, episode_id: id, pass_percent: 60, lesson, publish: true });
+    assert.equal((await send()).status, 400);
+    lesson.questions[0].correct = false;
+    assert.equal((await send()).status, 201);
+    assert.equal((await send()).status, 400);
+    const ep = app.db.prepare("SELECT title, summary FROM episodes WHERE id=?").get(id);
+    assert.equal(ep.title, "قديم");
+    assert.equal(ep.summary, lesson.summary);
+  });
+});
+
 describe("الاختبارات", () => {
   it("الطالب مايقدرش يوصل لإجابات المشرف (403)", async () => {
     const student = await app.demoStudentToken();
