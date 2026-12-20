@@ -12,5 +12,5 @@
     });
     document.querySelectorAll(".seal-mark").forEach(function (el) { el.classList.add("has-logo"); });
   };
-  img.src = "/logo.png";
+  img.src = "/logo.png?v=1";
 })();
