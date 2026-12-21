@@ -63,14 +63,18 @@
     color:var(--gold-light);
     letter-spacing:.5px;
     display:flex;
-    align-items:baseline;
-    gap:8px;
+    flex-direction:column;
+    align-items:center;
+    gap:5px;
   }
   .brand .site-logo{height:40px; width:auto; vertical-align:middle; border-radius:6px;}
   .brand small{
-    font-family:'IBM Plex Sans Arabic', sans-serif;
-    font-size:.65rem;
-    color:#C9BFA0;
+    font-family:'Amiri', serif;
+    font-size:1rem;
+    line-height:1.7;
+    letter-spacing:normal;
+    text-align:center;
+    color:#FFF5DE;
     font-weight:400;
   }
   .student-info{position:relative; min-width:0; max-width:100%;}
@@ -96,7 +100,7 @@
   @media (max-width:640px){
     .topbar{flex-wrap:nowrap; gap:8px; padding:10px 14px;}
     .brand{min-width:0; flex:none;}
-    .brand small{display:none;}
+    .brand small{font-size:clamp(13px,3.6vw,16px); max-width:60vw;}
     .student-info{flex:1 1 0; max-width:none; display:flex; justify-content:flex-end;}
     .account-toggle{gap:7px; max-width:min(230px, 100%);}
     .account-avatar{width:35px; height:35px;}
@@ -622,7 +626,7 @@
 <body>
 
 <header class="topbar">
-  <div class="brand"><span data-logo>رسوخ</span> <small>أكاديمية العلم الشرعي</small></div>
+  <div class="brand"><span data-logo>رسوخ</span> <small>مَنْ يُرِدِ اللَّهُ بِهِ خَيْرًا يُفَقِّهْهُ فِي الدِّينِ</small></div>
   <div class="student-info" id="studentInfo" hidden>
     <button type="button" class="account-toggle" id="btnAccountMenu" aria-expanded="false" aria-controls="accountMenu" aria-label="إعدادات الحساب">
       <span class="account-avatar" id="studentAvatar" aria-hidden="true">👤</span>
