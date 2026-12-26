@@ -288,11 +288,13 @@
             <input type="text" id="episodeTitle" required></div>
         </div>
         <p class="hint" id="episodeNumberHint" style="margin-top:-6px;"></p>
+        <button type="button" id="editExistingSummary" class="btn small outline" style="display:none">إضافة أو تعديل ملخص الحلقة الموجودة</button>
         <div class="row-2">
           <div><label>المدة (مثال: 40 د)</label><input type="text" id="episodeDuration"></div>
           <div><label>رابط الحلقة (اختياري)</label><input type="url" id="episodeUrl" placeholder="https://" dir="ltr"></div>
         </div>
         <label>ملخص / تفريغ الدرس (اختياري)</label>
+        <p class="hint">ممكن تكتب الملخص، أو تضيف رابط PDF، أو تستخدم الاتنين مع بعض.</p>
         <textarea id="episodeSummary" rows="3" placeholder="بيظهر للطالب في تبويب الملخص في صفحة الدرس"></textarea>
         <label>رابط ملف الملخص (اختياري، PDF مثلاً)</label>
         <input type="url" id="episodeSummaryUrl" placeholder="https://" dir="ltr">
@@ -743,8 +745,10 @@ function checkEpisodeNumberField() {
   const hint = document.getElementById("episodeNumberHint");
   const used = episodeNumbersUsed(document.getElementById("episodeSeries").value);
   const n = Number(input.value);
+  const shortcut = document.getElementById("editExistingSummary");
+  shortcut.style.display = used.has(n) ? "" : "none";
   if (used.has(n)) {
-    hint.textContent = `⚠️ الرقم ${n} مستخدم للحلقة "${used.get(n)}". اختار رقم تاني.`;
+    hint.textContent = `⚠️ الرقم ${n} مستخدم للحلقة "${used.get(n)}". لتعديل الملخص اضغط الزر بالأسفل، أو اختار رقم تاني لحلقة جديدة.`;
     hint.style.color = "var(--terracotta)";
     input.setCustomValidity("الرقم مستخدم");
     input.dataset.invalidMsg = hint.textContent.replace("⚠️ ", "");
@@ -755,6 +759,20 @@ function checkEpisodeNumberField() {
     delete input.dataset.invalidMsg;
   }
 }
+document.getElementById("editExistingSummary").addEventListener("click", () => {
+  const episodes = episodesBySeries[val("episodeSeries")] || [];
+  const episode = episodes.find(e => Number(e.order_index) === num("episodeNumber"));
+  if (!episode) return;
+  openEdit({
+    title: "ملخص الحلقة " + episode.order_index + " — " + episode.title,
+    path: "/admin/content/episodes/" + episode.id,
+    fields: [
+      { name: "summary", label: "ملخص مكتوب (اختياري)", type: "textarea", value: episode.summary || "",
+        hint: "ممكن تكتب الملخص، أو تضيف رابط PDF، أو تستخدم الاتنين مع بعض." },
+      { name: "summary_url", label: "رابط ملف الملخص (اختياري)", type: "url", value: episode.summary_url || "", placeholder: "https://" },
+    ],
+  });
+});
 document.getElementById("episodeSeries").addEventListener("change", fillEpisodeNumber);
 document.getElementById("episodeNumber").addEventListener("input", checkEpisodeNumberField);
 bindForm("formBook", "msg-book", "/admin/content/books",
@@ -1104,7 +1122,7 @@ function openEdit(cfg) {
   const msg = document.getElementById("msg-edit");
   msg.className = "msg"; msg.textContent = "";
   document.getElementById("editOverlay").classList.add("show");
-  const first = document.querySelector("#editFields input");
+  const first = document.querySelector("#editFields input, #editFields textarea");
   if (first) first.focus();
 }
 
